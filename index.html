@@ -153,6 +153,29 @@
   .chart{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 8px 12px}
   .ptinfo{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px;font-size:14px}
   .ptinfo b{font-size:16px}
+  .set label{display:flex;justify-content:space-between;align-items:center}
+  .notebtn{font-size:13px;color:var(--dim);padding:0 2px;line-height:1} .notebtn.on{color:var(--sky)}
+  .noterow{display:flex;align-items:center;gap:10px;margin-top:8px;background:var(--bg2);border-radius:12px;padding:8px 12px}
+  .noterow span{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);flex:none}
+  .noterow input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:14px}
+  .notetxt{font-size:13px;color:var(--sky);margin-top:4px}
+  .drops{margin-top:12px;border:1px dashed rgba(31,182,255,.35);border-radius:14px;padding:10px 12px}
+  .drops-h{font-size:13px;font-weight:600;color:var(--blue2)} .drops-h span{font-weight:400;color:var(--dim);font-size:12px}
+  .droprow{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .droprow span{font-size:12px;color:var(--muted);width:78px;flex:none}
+  .droprow input{width:64px;background:var(--bg2);border:1px solid transparent;border-radius:10px;padding:8px;font-size:17px;font-weight:700;text-align:center;outline:none}
+  .droprow input:focus{border-color:var(--blue2)}
+  .droprow em{font-style:normal;color:var(--dim);font-size:13px}
+  .vrow{padding:12px 16px;border-top:1px solid var(--line)} .vrow:first-child{border-top:0}
+  .vrow .v{font-weight:700} .vrow .v small{color:var(--dim);font-weight:500}
+  .v.low{color:var(--amber)} .v.ok{color:var(--green)} .v.high{color:var(--red)}
+  .vbar{position:relative;height:10px;border-radius:6px;background:rgba(255,255,255,.06);margin-top:8px;overflow:hidden}
+  .vbar .zone{position:absolute;top:0;bottom:0;background:rgba(52,211,153,.18)}
+  .vbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+  .fill.low{background:linear-gradient(90deg,#b45309,var(--amber))} .fill.ok{background:linear-gradient(90deg,#0a6cff,#00d4ff);box-shadow:0 0 10px rgba(0,190,255,.7)} .fill.high{background:linear-gradient(90deg,#b91c1c,var(--red))}
+  .bwform{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
+  .bwform .weight{flex:1 1 0;min-width:0}
+  .bwform input[type=date]{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font-size:15px;color-scheme:dark;width:100%}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
   .cal-dow{text-align:center;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-bottom:2px}
   .cal-cell{aspect-ratio:1/1.15;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;position:relative;min-width:0}
@@ -183,25 +206,25 @@ const uid = () => Math.random().toString(36).slice(2,9);
 const ex = (name, jump, sets, note='') => ({id: uid(), name, jump, sets, note});
 
 /* ---------- seed data from the plan ---------- */
-const PLAN_VERSION = 3;
-const DROP = 'Drop set to failure on sets 2 & 3. Log only the main set.';
+const PLAN_VERSION = 4;
+const DROP = 'Drop sets to failure on sets 2 & 3. Log them in the drop boxes.';
 function planTemplates(){
   return {
     push: [ex('Flat Smith bench',5,2,'Stay in 6–10. No heavy triples.'), ex('Incline bench press',5,2,'Can swap for OCMD incline'),
            ex('Pec deck',10,3,'Slow eccentric, 1-sec squeeze'), ex('Shoulder press',5,2),
-           ex('Lateral raise',5,3,DROP), ex('Overhead tricep extension',5,2,'Cable, facing away. Deep stretch behind head.'),
+           Object.assign(ex('Lateral raise',5,3,DROP),{drop:true}), ex('Overhead tricep extension',5,2,'Cable, facing away. Deep stretch behind head.'),
            ex('Tricep press down',5,2)],
     pull: [ex('Lat pulldown (iso)',5,3), ex('Seated row (iso)',5,3), ex('Rear delt fly',5,2),
            Object.assign(ex('Dumbbell shrug',5,2,'Right side first'),{start:75}), ex('Bicep curl machine',2.5,2), ex('Hammer curl',5,2),
            ex('Pronated curl',5,2), ex('Ab crunch',10,2)],
     legs: [ex('Smith back squat',10,3,'Same weight all sets'), ex('Romanian deadlift',10,3,'Use straps'),
            ex('Seated leg curl',5,3,'Slow on the way down'), ex('Leg extension',10,3,'Slow, hold at the top'),
-           ex('Adductors',10,2), ex('Calf raise',10,3,'Pause at bottom. '+DROP)]
+           ex('Adductors',10,2), Object.assign(ex('Calf raise',10,3,'Pause at bottom. '+DROP),{drop:true})]
   };
 }
 // renamed exercises keep their history
 const RENAMED = {'Leg curl':'Seated leg curl','Single-arm shrug':'Dumbbell shrug'};
-const IMPORT = [["2026-07-11","lower",[["Romanian deadlift",[[225.0,5]]],["Seated leg curl",[[120.0,9],[100.0,10]]],["Adductors",[[160.0,15],[170.0,13]]],["Calf raise",[[360.0,16],[360.0,9]]],["Ab crunch",[[170.0,12],[180.0,10]]]]],["2026-07-13","push",[["Pec deck",[[180.0,13],[200.0,10],[200.0,8]]],["Shoulder press",[[100.0,9]]],["Lateral raise",[[30.0,15],[30.0,12]]],["Tricep press down",[[220.0,9],[205.0,7]]]]],["2026-07-14","pull",[["Seated row (iso)",[[165.0,9],[165.0,8],[150.0,11]]],["Pronated curl",[[50.0,12],[50.0,8]]],["Ab crunch",[[180.0,13],[185.0,11],[185.0,9]]]]],["2026-07-15","legs",[["Smith back squat",[[225.0,8],[225.0,7],[225.0,7]]],["Adductors",[[170.0,14],[170.0,12]]],["Leg extension",[[200.0,12]]]]],["2026-07-19","push",[["Pec deck",[[200.0,11],[200.0,9]]],["Shoulder press",[[100.0,6]]],["Lateral raise",[[30.0,11],[30.0,8]]],["Tricep press down",[[222.5,8],[220.0,6],[220.0,6]]]]],["2026-07-20","pull",[["Lat pulldown (iso)",[[160.0,11],[170.0,10]]],["Seated row (iso)",[[165.0,11],[165.0,10]]],["Bicep curl machine",[[130.0,11],[130.0,7],[110.0,8]]],["Ab crunch",[[190.0,11],[190.0,10],[190.0,10]]]]],["2026-07-21","legs",[["Smith back squat",[[255.0,8],[255.0,6]]],["Adductors",[[180.0,13],[180.0,11]]],["Calf raise",[[365.0,13]]],["Leg extension",[[210.0,11],[210.0,12],[210.0,10]]],["Seated leg curl",[[120.0,12],[120.0,11]]]]],["2026-07-23","upper",[["Incline bench press",[[185.0,5],[185.0,4]]],["Pec deck",[[200.0,9],[200.0,9]]],["Rear delt fly",[[160.0,9],[160.0,7]]],["Bicep curl machine",[[140.0,12],[140.0,10],[140.0,7]]],["Tricep press down",[[222.5,11],[222.5,9],[222.5,8]]],["Lateral raise",[[30.0,12],[30.0,12],[30.0,8]]]]],["2026-07-25","lower",[["Romanian deadlift",[[225.0,7],[205.0,7]]],["Seated leg curl",[[130.0,8]]]]],["2026-07-26","push",[["Shoulder press",[[100.0,8],[100.0,7]]],["Pec deck",[[200.0,10],[200.0,7]]],["Tricep press down",[[205.0,6],[190.0,6]]],["Ab crunch",[[200.0,10],[200.0,8]]]]],["2026-07-27","pull",[["Lat pulldown (iso)",[[170.0,13],[170.0,11]]],["Seated row (iso)",[[170.0,10],[170.0,10]]],["Rear delt fly",[[165.0,9],[165.0,8]]],["Bicep curl machine",[[130.0,10],[130.0,8]]],["Pronated curl",[[60.0,13]]]]],["2026-07-28","legs",[["Smith back squat",[[275.0,6]]],["Adductors",[[185.0,11],[185.0,10]]],["Calf raise",[[387.5,12],[387.5,9]]],["Leg extension",[[220.0,10],[220.0,9]]],["Seated leg curl",[[130.0,9]]]]],["2026-07-30","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Shoulder press",[[110.0,11]]],["Pec deck",[[200.0,10],[200.0,10]]],["Rear delt fly",[[160.0,11],[160.0,8]]],["Bicep curl machine",[[145.0,9],[145.0,8]]],["Tricep press down",[[225.0,9],[225.0,7]]],["Lateral raise",[[30.0,15]]]]],["2026-08-01","lower",[["Seated leg curl",[[130.0,12],[140.0,8]]],["Leg extension",[[230.0,10]]]]],["2026-08-02","push",[["Incline bench press",[[165.0,9],[165.0,4]]],["Shoulder press",[[100.0,9],[100.0,8],[100.0,6]]],["Pec deck",[[200.0,10],[200.0,10],[200.0,8]]],["Lateral raise",[[30.0,15],[30.0,13]]],["Overhead tricep extension",[[65.0,12]]],["Tricep press down",[[222.5,10],[222.5,7]]]]],["2026-08-03","pull",[["Lat pulldown (iso)",[[175.0,10],[175.0,10]]],["Seated row (iso)",[[175.0,9],[175.0,9]]],["Rear delt fly",[[165.0,9],[165.0,9]]],["Bicep curl machine",[[135.0,9],[135.0,8]]],["Ab crunch",[[200.0,10]]]]],["2026-08-04","legs",[["Smith back squat",[[275.0,10],[275.0,6]]],["Adductors",[[190.0,10],[190.0,10]]],["Calf raise",[[400.0,12],[400.0,12]]],["Leg extension",[[230.0,11]]],["Seated leg curl",[[140.0,8],[140.0,7]]]]],["2026-08-06","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Flat Smith bench",[[225.0,1],[165.0,6]]],["Seated row (iso)",[[180.0,12],[185.0,10]]],["Shoulder press",[[115.0,10],[115.0,7]]],["Pec deck",[[205.0,12],[205.0,10]]],["Rear delt fly",[[167.5,14],[180.0,10]]],["Lateral raise",[[35.0,10]]],["Bicep curl machine",[[147.5,9],[147.5,8]]],["Tricep press down",[[225.0,8],[225.0,10]]]]],["2026-08-08","lower",[["Romanian deadlift",[[275.0,3],[225.0,7]]],["Seated leg curl",[[140.0,10],[140.0,9]]],["Leg extension",[[230.0,10]]],["Ab crunch",[[200.0,10],[200.0,8]]]]],["2026-08-10","push",[["Incline bench press",[[165.0,9],[165.0,4]]],["Shoulder press",[[120.0,8],[120.0,8]]],["Pec deck",[[220.0,9]]],["Lateral raise",[[35.0,10],[35.0,10]]],["Overhead tricep extension",[[70.0,7],[70.0,6]]],["Tricep press down",[[225.0,9],[225.0,9]]]]],["2026-08-11","pull",[["Lat pulldown (iso)",[[175.0,12],[175.0,10]]],["Seated row (iso)",[[175.0,11],[175.0,9]]],["Rear delt fly",[[165.0,12],[165.0,10]]],["Bicep curl machine",[[140.0,9],[140.0,8]]],["Ab crunch",[[200.0,14],[200.0,13],[200.0,9]]]]],["2026-08-12","legs",[["Smith back squat",[[305.0,5],[275.0,6]]],["Leg extension",[[235.0,9]]],["Seated leg curl",[[140.0,9],[140.0,7]]]]],["2026-08-18","push",[["Incline bench press",[[185.0,7],[185.0,5]]],["Shoulder press",[[120.0,8],[110.0,8]]],["Pec deck",[[220.0,11],[220.0,9]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-08-19","legs",[["Smith back squat",[[305.0,5],[255.0,6]]],["Romanian deadlift",[[205.0,8],[205.0,8]]],["Calf raise",[[400.0,12]]]]],["2026-08-20","pull",[["Seated row (iso)",[[175.0,11],[175.0,10]]],["Rear delt fly",[[165.0,11],[165.0,11]]],["Pronated curl",[[60.0,13],[60.0,13]]]]],["2026-08-23","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Seated row (iso)",[[185.0,11],[185.0,9]]],["Shoulder press",[[120.0,11],[120.0,9]]],["Pec deck",[[205.0,11],[205.0,10]]],["Rear delt fly",[[180.0,11],[180.0,9]]],["Bicep curl machine",[[147.5,10],[147.5,8]]],["Tricep press down",[[225.0,10]]]]],["2026-08-24","lower",[["Romanian deadlift",[[275.0,3],[225.0,7]]],["Seated leg curl",[[140.0,10],[140.0,9]]],["Leg extension",[[240.0,10],[240.0,8]]],["Calf raise",[[400.0,13],[400.0,9],[400.0,8]]],["Ab crunch",[[210.0,10],[210.0,10]]]]],["2026-08-26","push",[["Incline bench press",[[185.0,8],[185.0,5]]],["Shoulder press",[[120.0,10],[120.0,7]]],["Pec deck",[[220.0,12],[220.0,8]]],["Lateral raise",[[22.5,12],[22.5,11]]],["Overhead tricep extension",[[70.0,9],[70.0,8]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-08-27","pull",[["Lat pulldown (iso)",[[180.0,11],[180.0,9],[180.0,9]]],["Seated row (iso)",[[180.0,8],[180.0,7]]],["Rear delt fly",[[165.0,12],[165.0,10]]],["Bicep curl machine",[[140.0,11]]]]],["2026-08-29","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Seated row (iso)",[[185.0,11],[185.0,9]]],["Shoulder press",[[120.0,11],[120.0,9]]],["Pec deck",[[220.0,12],[220.0,10]]],["Rear delt fly",[[180.0,13],[180.0,9]]],["Bicep curl machine",[[150.0,11],[150.0,9]]],["Tricep press down",[[227.5,10],[227.5,10]]]]],["2026-08-30","lower",[["Romanian deadlift",[[225.0,7],[225.0,6]]],["Leg extension",[[240.0,11],[240.0,8]]],["Ab crunch",[[215.0,12],[215.0,12]]]]],["2026-09-01","push",[["Flat Smith bench",[[225.0,2],[185.0,7]]],["Incline bench press",[[185.0,8],[185.0,5]]],["Shoulder press",[[122.5,6],[110.0,7]]],["Pec deck",[[220.0,12],[220.0,8]]],["Overhead tricep extension",[[75.0,8]]],["Tricep press down",[[225.0,9],[225.0,9]]]]],["2026-09-02","pull",[["Lat pulldown (iso)",[[180.0,13],[180.0,10],[180.0,9]]],["Seated row (iso)",[[180.0,10],[180.0,10]]],["Rear delt fly",[[167.5,12]]],["Bicep curl machine",[[142.5,10],[142.5,8]]],["Ab crunch",[[210.0,10],[210.0,10]]]]],["2026-09-03","legs",[["Romanian deadlift",[[205.0,8],[205.0,8]]],["Calf raise",[[400.0,12]]],["Leg extension",[[240.0,12]]],["Seated leg curl",[[142.5,9],[142.5,7]]]]],["2026-09-08","push",[["Shoulder press",[[122.5,9],[122.5,7]]],["Pec deck",[[220.0,10],[220.0,8]]],["Lateral raise",[[25.0,15],[25.0,14]]],["Overhead tricep extension",[[75.0,11],[75.0,9]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-09-09","pull",[["Lat pulldown (iso)",[[185.0,9],[185.0,9],[185.0,8]]],["Seated row (iso)",[[185.0,8],[185.0,7]]],["Rear delt fly",[[180.0,9]]],["Bicep curl machine",[[142.5,13],[147.5,8]]],["Ab crunch",[[215.0,12],[215.0,12]]]]],["2026-09-10","legs",[["Romanian deadlift",[[225.0,8],[225.0,8]]],["Seated leg curl",[[142.5,10]]]]],["2026-09-12","push",[["Incline bench press",[[185.0,5],[185.0,5]]],["Shoulder press",[[125.0,7],[125.0,7]]],["Overhead tricep extension",[[75.0,8]]]]],["2026-09-13","pull",[["Lat pulldown (iso)",[[187.5,9],[187.5,9],[187.5,8]]],["Seated row (iso)",[[185.0,9],[185.0,9]]],["Rear delt fly",[[180.0,10],[180.0,7]]],["Bicep curl machine",[[150.0,10],[150.0,8]]],["Ab crunch",[[220.0,12],[220.0,10]]]]],["2026-09-16","push",[["Incline bench press",[[185.0,7],[185.0,4]]],["Shoulder press",[[125.0,5],[100.0,8]]],["Lateral raise",[[25.0,22],[25.0,16]]],["Overhead tricep extension",[[75.0,9],[75.0,7]]],["Tricep press down",[[227.5,10],[227.5,9]]]]],["2026-09-17","legs",[["Seated leg curl",[[145.0,8]]]]],["2026-09-18","pull",[["Lat pulldown (iso)",[[190.0,8],[190.0,8],[190.0,8]]],["Seated row (iso)",[[185.0,10],[185.0,8]]],["Rear delt fly",[[182.5,8],[182.5,8]]],["Bicep curl machine",[[152.5,10],[152.5,8]]],["Ab crunch",[[225.0,12],[225.0,11],[225.0,9]]]]],["2026-09-21","push",[["Incline bench press",[[205.0,3],[165.0,12]]],["Shoulder press",[[125.0,8]]],["Pec deck",[[222.5,9],[222.5,8]]],["Lateral raise",[[27.5,13],[27.5,13]]]]],["2026-09-22","pull",[["Seated row (iso)",[[187.5,9],[187.5,8]]],["Rear delt fly",[[185.0,13],[185.0,9]]],["Ab crunch",[[225.0,12],[225.0,10]]]]],["2026-09-24","legs",[["Smith back squat",[[295.0,7],[295.0,5]]],["Romanian deadlift",[[235.0,9],[235.0,9]]],["Seated leg curl",[[145.0,8],[130.0,7]]],["Adductors",[[200.0,8],[200.0,7]]],["Calf raise",[[405.0,12]]]]],["2026-09-25","push",[["Incline bench press",[[195.0,6],[185.0,7],[165.0,9],[165.0,12]]],["Shoulder press",[[125.0,8],[125.0,7]]],["Pec deck",[[225.0,8],[225.0,7]]],["Lateral raise",[[30.0,13],[30.0,13]]],["Tricep press down",[[235.0,9],[235.0,8]]]]],["2026-09-26","pull",[["Lat pulldown (iso)",[[190.0,10],[190.0,10]]],["Seated row (iso)",[[190.0,9],[190.0,8]]],["Rear delt fly",[[187.5,8],[187.5,8]]],["Bicep curl machine",[[155.0,9],[155.0,7]]]]],["2026-09-28","push",[["Incline bench press",[[205.0,4],[185.0,7]]]]],["2026-09-29","pull",[["Lat pulldown (iso)",[[190.0,12],[190.0,10]]],["Seated row (iso)",[[190.0,10],[190.0,8]]],["Rear delt fly",[[187.5,11],[187.5,9]]],["Bicep curl machine",[[155.0,10],[155.0,9]]],["Ab crunch",[[230.0,10],[230.0,10]]]]],["2026-10-01","legs",[["Smith back squat",[[315.0,5],[275.0,9]]],["Romanian deadlift",[[245.0,7],[245.0,5]]],["Adductors",[[200.0,9],[200.0,7]]],["Calf raise",[[407.5,13]]],["Seated leg curl",[[145.0,9],[145.0,7]]],["Leg extension",[[247.5,10]]]]],["2026-10-02","push",[["Incline bench press",[[205.0,5],[185.0,7]]],["Shoulder press",[[125.0,9],[125.0,8]]],["Tricep press down",[[235.0,9],[235.0,9]]]]],["2026-10-05","legs",[["Smith back squat",[[315.0,6],[275.0,9]]],["Romanian deadlift",[[255.0,6],[255.0,4]]]]],["2026-10-06","push",[["Flat Smith bench",[[225.0,3]]],["Shoulder press",[[125.0,10],[125.0,9]]],["Pec deck",[[227.5,9],[227.5,7]]],["Lateral raise",[[30.0,18],[30.0,13]]],["Tricep press down",[[235.0,12]]]]],["2026-10-07","pull",[["Lat pulldown (iso)",[[195.0,9],[195.0,8],[195.0,8]]],["Seated row (iso)",[[195.0,9],[195.0,8]]],["Rear delt fly",[[200.0,9],[200.0,8]]]]],["2026-10-12","push",[["Shoulder press",[[130.0,7],[130.0,7]]],["Lateral raise",[[30.0,15],[30.0,15]]]]],["2026-10-13","pull",[["Lat pulldown (iso)",[[195.0,9],[195.0,9],[195.0,8]]],["Seated row (iso)",[[200.0,7],[200.0,8]]],["Hammer curl",[[40.0,10],[40.0,10]]],["Bicep curl machine",[[157.5,10],[157.5,10]]],["Ab crunch",[[235.0,10],[235.0,10]]]]],["2026-10-14","legs",[["Smith back squat",[[315.0,8],[295.0,6],[225.0,8]]]]],["2026-10-16","push",[["Pec deck",[[227.5,9],[227.5,8]]]]],["2026-10-17","pull",[["Lat pulldown (iso)",[[200.0,9],[200.0,8]]],["Seated row (iso)",[[200.0,8],[200.0,8]]],["Rear delt fly",[[200.0,10],[200.0,8]]],["Hammer curl",[[45.0,10],[45.0,10]]],["Bicep curl machine",[[157.5,11],[157.5,10]]],["Ab crunch",[[240.0,10],[240.0,10]]]]],["2026-10-18","legs",[["Seated leg curl",[[150.0,9],[150.0,9],[150.0,9]]],["Leg extension",[[247.5,12],[247.5,10]]]]],["2026-10-20","push",[["Incline bench press",[[205.0,4],[185.0,7],[165.0,8]]],["Shoulder press",[[130.0,7]]],["Pec deck",[[240.0,6],[220.0,7]]],["Tricep press down",[[240.0,8],[235.0,7]]]]],["2026-10-21","pull",[["Lat pulldown (iso)",[[200.0,10],[200.0,8]]],["Seated row (iso)",[[200.0,9],[200.0,8]]],["Rear delt fly",[[205.0,8],[205.0,8]]],["Hammer curl",[[45.0,11],[45.0,11]]],["Bicep curl machine",[[160.0,9],[160.0,9]]],["Ab crunch",[[245.0,9],[245.0,10]]]]],["2026-10-22","legs",[["Smith back squat",[[315.0,4],[295.0,7],[255.0,9]]],["Romanian deadlift",[[255.0,8],[255.0,8]]],["Adductors",[[207.5,11]]]]],["2026-10-24","push",[["Pec deck",[[240.0,9],[240.0,7]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-10-25","pull",[["Lat pulldown (iso)",[[205.0,8],[205.0,8]]],["Seated row (iso)",[[200.0,10],[200.0,8]]],["Hammer curl",[[50.0,8],[50.0,7]]],["Bicep curl machine",[[160.0,9],[160.0,8]]],["Ab crunch",[[245.0,10],[245.0,10]]]]],["2026-10-26","legs",[["Seated leg curl",[[155.0,8],[155.0,7]]],["Leg extension",[[247.5,13],[247.5,11]]]]],["2026-10-28","push",[["Shoulder press",[[130.0,8],[130.0,6]]]]],["2026-10-30","pull",[["Seated row (iso)",[[205.0,8],[205.0,8]]],["Hammer curl",[[50.0,8]]],["Bicep curl machine",[[160.0,10],[160.0,8]]]]],["2026-11-02","push",[["Flat Smith bench",[[205.0,6],[205.0,6]]],["Incline bench press",[[185.0,7],[185.0,5]]],["Shoulder press",[[130.0,9],[130.0,8]]],["Pec deck",[[240.0,8],[220.0,7]]]]],["2026-11-03","pull",[["Lat pulldown (iso)",[[205.0,9],[205.0,8]]],["Seated row (iso)",[[205.0,9],[205.0,8]]],["Rear delt fly",[[205.0,7],[205.0,8]]],["Hammer curl",[[50.0,10],[50.0,9]]],["Bicep curl machine",[[162.5,9],[162.5,8]]],["Ab crunch",[[247.5,11],[247.5,10]]]]],["2026-11-04","legs",[["Smith back squat",[[315.0,6],[295.0,6],[255.0,7]]],["Adductors",[[207.5,13],[207.5,11]]],["Seated leg curl",[[155.0,9],[155.0,7]]]]],["2026-11-07","push",[["Lateral raise",[[35.0,10],[35.0,10]]]]],["2026-11-08","pull",[["Ab crunch",[[247.5,11],[247.5,11]]]]],["2026-11-10","legs",[["Smith back squat",[[335.0,4],[295.0,9],[255.0,6]]],["Seated leg curl",[[160.0,7],[150.0,7]]],["Leg extension",[[247.5,13]]]]],["2026-11-11","push",[["Flat Smith bench",[[225.0,3],[195.0,8]]],["Incline bench press",[[185.0,6]]],["Shoulder press",[[135.0,6],[130.0,8]]],["Pec deck",[[220.0,9],[220.0,8]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-11-12","pull",[["Lat pulldown (iso)",[[205.0,10],[205.0,8]]],["Bicep curl machine",[[162.5,11],[162.5,8]]],["Ab crunch",[[247.5,12],[247.5,11]]]]],["2026-11-17","pull",[["Lat pulldown (iso)",[[210.0,8],[210.0,8]]],["Seated row (iso)",[[210.0,9],[210.0,8]]],["Rear delt fly",[[205.0,10]]],["Bicep curl machine",[[165.0,8],[165.0,8]]]]],["2026-11-18","legs",[["Smith back squat",[[335.0,4],[295.0,7],[205.0,8]]],["Adductors",[[207.5,14],[207.5,11]]],["Calf raise",[[415.0,13]]],["Seated leg curl",[[160.0,8],[160.0,7]]],["Leg extension",[[247.5,9]]]]],["2026-11-20","push",[["Shoulder press",[[135.0,9],[135.0,7]]],["Pec deck",[[220.0,9],[220.0,7]]],["Lateral raise",[[35.0,15],[35.0,12]]]]],["2026-11-21","pull",[["Lat pulldown (iso)",[[210.0,9],[210.0,8]]],["Rear delt fly",[[205.0,9],[200.0,8]]],["Bicep curl machine",[[165.0,12],[165.0,9]]]]],["2026-11-22","legs",[["Smith back squat",[[295.0,9],[295.0,8],[225.0,7]]]]],["2026-11-24","push",[["Flat Smith bench",[[165.0,15],[165.0,11],[165.0,10]]],["Incline bench press",[[135.0,15],[135.0,12]]],["Pec deck",[[200.0,10]]],["Tricep press down",[[220.0,9],[220.0,8]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-11-25","pull",[["Lat pulldown (iso)",[[210.0,10],[210.0,9]]],["Seated row (iso)",[[210.0,10],[210.0,8]]],["Rear delt fly",[[205.0,10],[205.0,9]]],["Hammer curl",[[45.0,9],[45.0,9]]],["Bicep curl machine",[[167.5,9],[167.5,8]]],["Ab crunch",[[247.5,14],[247.5,11]]]]],["2026-11-26","legs",[["Smith back squat",[[315.0,6],[315.0,6],[225.0,9]]],["Leg extension",[[247.5,11]]]]],["2026-11-28","push",[["Flat Smith bench",[[205.0,7],[205.0,7],[205.0,5]]],["Shoulder press",[[140.0,8],[140.0,6]]],["Pec deck",[[220.0,9],[220.0,7]]],["Lateral raise",[[35.0,10]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-11-29","pull",[["Hammer curl",[[45.0,11],[45.0,9]]]]],["2026-12-02","push",[["Flat Smith bench",[[165.0,17],[165.0,13]]],["Incline bench press",[[135.0,13],[135.0,9]]],["Pec deck",[[200.0,12],[180.0,7]]],["Tricep press down",[[220.0,9]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-12-08","push",[["Flat Smith bench",[[205.0,8],[205.0,6]]],["Shoulder press",[[140.0,8]]],["Pec deck",[[220.0,11],[220.0,8]]],["Lateral raise",[[35.0,10]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-12-09","pull",[["Lat pulldown (iso)",[[210.0,8],[210.0,8]]],["Rear delt fly",[[205.0,9]]],["Bicep curl machine",[[167.5,10],[167.5,8]]]]],["2026-12-15","legs",[["Smith back squat",[[315.0,7],[295.0,6],[205.0,17]]]]]];
+const IMPORT = [["2026-07-11","lower",[["Romanian deadlift",[[225.0,5]]],["Seated leg curl",[[120.0,9],[100.0,10]]],["Adductors",[[160.0,15],[170.0,13]]],["Calf raise",[[360.0,16],[360.0,9]]],["Ab crunch",[[170.0,12],[180.0,10]]]]],["2026-07-13","push",[["Pec deck",[[180.0,13],[200.0,10],[200.0,8]]],["Shoulder press",[[100.0,9]]],["Lateral raise",[[30.0,15],[30.0,12]]],["Tricep press down",[[220.0,9],[205.0,7]]]]],["2026-07-14","pull",[["Seated row (iso)",[[165.0,9],[165.0,8],[150.0,11]]],["Pronated curl",[[50.0,12],[50.0,8]]],["Ab crunch",[[180.0,13],[185.0,11],[185.0,9]]]]],["2026-07-15","legs",[["Smith back squat",[[225.0,8],[225.0,7],[225.0,7]]],["Adductors",[[170.0,14],[170.0,12]]],["Leg extension",[[200.0,12]]]]],["2026-07-19","push",[["Pec deck",[[200.0,11],[200.0,9]]],["Shoulder press",[[100.0,6]]],["Lateral raise",[[30.0,11],[30.0,8]]],["Tricep press down",[[222.5,8],[220.0,6],[220.0,6]]]]],["2026-07-20","pull",[["Lat pulldown (iso)",[[160.0,11],[170.0,10]]],["Seated row (iso)",[[165.0,11],[165.0,10]]],["Bicep curl machine",[[130.0,11],[130.0,7],[110.0,8]]],["Ab crunch",[[190.0,11],[190.0,10],[190.0,10]]]]],["2026-07-21","legs",[["Smith back squat",[[255.0,8],[255.0,6]]],["Adductors",[[180.0,13],[180.0,11]]],["Calf raise",[[365.0,13]]],["Leg extension",[[210.0,11],[210.0,12],[210.0,10]]],["Seated leg curl",[[120.0,12],[120.0,11]]]]],["2026-07-23","upper",[["Incline bench press",[[185.0,5],[185.0,4]]],["Pec deck",[[200.0,9],[200.0,9]]],["Rear delt fly",[[160.0,9],[160.0,7]]],["Bicep curl machine",[[140.0,12],[140.0,10],[140.0,7]]],["Tricep press down",[[222.5,11],[222.5,9],[222.5,8]]],["Lateral raise",[[30.0,12],[30.0,12],[30.0,8]]]]],["2026-07-25","lower",[["Romanian deadlift",[[225.0,7],[205.0,7]]],["Seated leg curl",[[130.0,8]]]]],["2026-07-26","push",[["Shoulder press",[[100.0,8],[100.0,7]]],["Pec deck",[[200.0,10],[200.0,7]]],["Tricep press down",[[205.0,6],[190.0,6]]],["Ab crunch",[[200.0,10],[200.0,8]]]]],["2026-07-27","pull",[["Lat pulldown (iso)",[[170.0,13],[170.0,11]]],["Seated row (iso)",[[170.0,10],[170.0,10]]],["Rear delt fly",[[165.0,9],[165.0,8]]],["Bicep curl machine",[[130.0,10],[130.0,8]]],["Pronated curl",[[60.0,13]]]]],["2026-07-28","legs",[["Smith back squat",[[275.0,6]]],["Adductors",[[185.0,11],[185.0,10]]],["Calf raise",[[387.5,12],[387.5,9]]],["Leg extension",[[220.0,10],[220.0,9]]],["Seated leg curl",[[130.0,9]]]]],["2026-07-30","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Shoulder press",[[110.0,11]]],["Pec deck",[[200.0,10],[200.0,10]]],["Rear delt fly",[[160.0,11],[160.0,8]]],["Bicep curl machine",[[145.0,9],[145.0,8]]],["Tricep press down",[[225.0,9],[225.0,7]]],["Lateral raise",[[30.0,15]]]]],["2026-08-01","lower",[["Seated leg curl",[[130.0,12],[140.0,8]]],["Leg extension",[[230.0,10],[230.0,10]]]]],["2026-08-02","push",[["Incline bench press",[[165.0,9],[165.0,4]]],["Shoulder press",[[100.0,9],[100.0,8],[100.0,6]]],["Pec deck",[[200.0,10],[200.0,10],[200.0,8]]],["Lateral raise",[[30.0,15],[30.0,13]]],["Overhead tricep extension",[[65.0,12]]],["Tricep press down",[[222.5,10],[222.5,7]]]]],["2026-08-03","pull",[["Lat pulldown (iso)",[[175.0,10],[175.0,10]]],["Seated row (iso)",[[175.0,9],[175.0,9]]],["Rear delt fly",[[165.0,9],[165.0,9]]],["Bicep curl machine",[[135.0,9],[135.0,8]]],["Ab crunch",[[200.0,10]]]]],["2026-08-04","legs",[["Smith back squat",[[275.0,10],[275.0,6]]],["Adductors",[[190.0,10],[190.0,10]]],["Calf raise",[[400.0,12],[400.0,12]]],["Leg extension",[[230.0,11],[230.0,10]]],["Seated leg curl",[[140.0,8],[140.0,7]]]]],["2026-08-06","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Flat Smith bench",[[225.0,1],[165.0,6]]],["Seated row (iso)",[[180.0,12],[185.0,10]]],["Shoulder press",[[115.0,10],[115.0,7]]],["Pec deck",[[205.0,12],[205.0,10]]],["Rear delt fly",[[167.5,14],[180.0,10]]],["Lateral raise",[[35.0,10]]],["Bicep curl machine",[[147.5,9],[147.5,8]]],["Tricep press down",[[225.0,8],[225.0,10]]]]],["2026-08-08","lower",[["Romanian deadlift",[[275.0,3],[225.0,7]]],["Seated leg curl",[[140.0,10],[140.0,9]]],["Leg extension",[[230.0,10],[230.0,10]]],["Ab crunch",[[200.0,10],[200.0,8]]]]],["2026-08-10","push",[["Incline bench press",[[165.0,9],[165.0,4]]],["Shoulder press",[[120.0,8],[120.0,8]]],["Pec deck",[[220.0,9]]],["Lateral raise",[[35.0,10],[35.0,10]]],["Overhead tricep extension",[[70.0,7],[70.0,6]]],["Tricep press down",[[225.0,9],[225.0,9]]]]],["2026-08-11","pull",[["Lat pulldown (iso)",[[175.0,12],[175.0,10]]],["Seated row (iso)",[[175.0,11],[175.0,9]]],["Rear delt fly",[[165.0,12],[165.0,10]]],["Bicep curl machine",[[140.0,9],[140.0,8]]],["Ab crunch",[[200.0,14],[200.0,13],[200.0,9]]]]],["2026-08-12","legs",[["Smith back squat",[[305.0,5],[275.0,6]]],["Leg extension",[[235.0,9],[235.0,8]]],["Seated leg curl",[[140.0,9],[140.0,7]]]]],["2026-08-18","push",[["Incline bench press",[[185.0,7],[185.0,5]]],["Shoulder press",[[120.0,8],[110.0,8]]],["Pec deck",[[220.0,11],[220.0,9]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-08-19","legs",[["Smith back squat",[[305.0,5],[255.0,6]]],["Romanian deadlift",[[205.0,8],[205.0,8]]],["Calf raise",[[400.0,12],[400.0,10],[400.0,8]]],["Leg extension",[[235.0,9]]]]],["2026-08-20","pull",[["Seated row (iso)",[[175.0,11],[175.0,10]]],["Rear delt fly",[[165.0,11],[165.0,11]]],["Pronated curl",[[60.0,13],[60.0,13]]]]],["2026-08-23","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Seated row (iso)",[[185.0,11],[185.0,9]]],["Shoulder press",[[120.0,11],[120.0,9]]],["Pec deck",[[205.0,11],[205.0,10]]],["Rear delt fly",[[180.0,11],[180.0,9]]],["Bicep curl machine",[[147.5,10],[147.5,8]]],["Tricep press down",[[225.0,10]]]]],["2026-08-24","lower",[["Romanian deadlift",[[275.0,3],[225.0,7]]],["Seated leg curl",[[140.0,10],[140.0,9]]],["Leg extension",[[240.0,10],[240.0,8]]],["Calf raise",[[400.0,13],[400.0,9],[400.0,8]]],["Ab crunch",[[210.0,10],[210.0,10]]]]],["2026-08-26","push",[["Incline bench press",[[185.0,8],[185.0,5]]],["Shoulder press",[[120.0,10],[120.0,7]]],["Pec deck",[[220.0,12],[220.0,8]]],["Lateral raise",[[22.5,12],[22.5,11]]],["Overhead tricep extension",[[70.0,9],[70.0,8]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-08-27","pull",[["Lat pulldown (iso)",[[180.0,11],[180.0,9],[180.0,9]]],["Seated row (iso)",[[180.0,8],[180.0,7]]],["Rear delt fly",[[165.0,12],[165.0,10]]],["Bicep curl machine",[[140.0,11]]]]],["2026-08-29","upper",[["Incline bench press",[[185.0,6],[185.0,4]]],["Seated row (iso)",[[185.0,11],[185.0,9]]],["Shoulder press",[[120.0,11],[120.0,9]]],["Pec deck",[[220.0,12],[220.0,10]]],["Rear delt fly",[[180.0,13],[180.0,9]]],["Bicep curl machine",[[150.0,11],[150.0,9]]],["Tricep press down",[[227.5,10],[227.5,10]]]]],["2026-08-30","lower",[["Romanian deadlift",[[225.0,7],[225.0,6]]],["Leg extension",[[240.0,11],[240.0,8]]],["Ab crunch",[[215.0,12],[215.0,12]]]]],["2026-09-01","push",[["Flat Smith bench",[[225.0,2],[185.0,7]]],["Incline bench press",[[185.0,8],[185.0,5]]],["Shoulder press",[[122.5,6],[110.0,7]]],["Pec deck",[[220.0,12],[220.0,8]]],["Overhead tricep extension",[[75.0,8]]],["Tricep press down",[[225.0,9],[225.0,9]]]]],["2026-09-02","pull",[["Lat pulldown (iso)",[[180.0,13],[180.0,10],[180.0,9]]],["Seated row (iso)",[[180.0,10],[180.0,10]]],["Rear delt fly",[[167.5,12]]],["Bicep curl machine",[[142.5,10],[142.5,8]]],["Ab crunch",[[210.0,10],[210.0,10]]]]],["2026-09-03","legs",[["Romanian deadlift",[[205.0,8],[205.0,8]]],["Calf raise",[[400.0,12],[400.0,10],[400.0,8]]],["Leg extension",[[240.0,12]]],["Seated leg curl",[[142.5,9],[142.5,7]]]]],["2026-09-08","push",[["Shoulder press",[[122.5,9],[122.5,7]]],["Pec deck",[[220.0,10],[220.0,8]]],["Lateral raise",[[25.0,15],[25.0,14]]],["Overhead tricep extension",[[75.0,11],[75.0,9]]],["Tricep press down",[[225.0,10],[225.0,9]]]]],["2026-09-09","pull",[["Lat pulldown (iso)",[[185.0,9],[185.0,9],[185.0,8]]],["Seated row (iso)",[[185.0,8],[185.0,7]]],["Rear delt fly",[[180.0,9]]],["Bicep curl machine",[[142.5,13],[147.5,8]]],["Ab crunch",[[215.0,12],[215.0,12]]]]],["2026-09-10","legs",[["Romanian deadlift",[[225.0,8],[225.0,8]]],["Seated leg curl",[[142.5,10],[142.5,8]]]]],["2026-09-12","push",[["Incline bench press",[[185.0,5],[185.0,5]]],["Shoulder press",[[125.0,7],[125.0,7]]],["Overhead tricep extension",[[75.0,8]]]]],["2026-09-13","pull",[["Lat pulldown (iso)",[[187.5,9],[187.5,9],[187.5,8]]],["Seated row (iso)",[[185.0,9],[185.0,9]]],["Rear delt fly",[[180.0,10],[180.0,7]]],["Bicep curl machine",[[150.0,10],[150.0,8]]],["Ab crunch",[[220.0,12],[220.0,10]]]]],["2026-09-16","push",[["Incline bench press",[[185.0,7],[185.0,4]]],["Shoulder press",[[125.0,5],[100.0,8]]],["Lateral raise",[[25.0,22],[25.0,16]]],["Overhead tricep extension",[[75.0,9],[75.0,7]]],["Tricep press down",[[227.5,10],[227.5,9]]]]],["2026-09-17","legs",[["Seated leg curl",[[145.0,8],[145.0,8]]],["Leg extension",[[240.0,12],[240.0,10]]]]],["2026-09-18","pull",[["Lat pulldown (iso)",[[190.0,8],[190.0,8],[190.0,8]]],["Seated row (iso)",[[185.0,10],[185.0,8]]],["Rear delt fly",[[182.5,8],[182.5,8]]],["Bicep curl machine",[[152.5,10],[152.5,8]]],["Ab crunch",[[225.0,12],[225.0,11],[225.0,9]]]]],["2026-09-21","push",[["Incline bench press",[[205.0,3],[165.0,12]]],["Shoulder press",[[125.0,8]]],["Pec deck",[[222.5,9],[222.5,8]]],["Lateral raise",[[27.5,13],[27.5,13]]]]],["2026-09-22","pull",[["Seated row (iso)",[[187.5,9],[187.5,8]]],["Rear delt fly",[[185.0,13],[185.0,9]]],["Ab crunch",[[225.0,12],[225.0,10]]]]],["2026-09-24","legs",[["Smith back squat",[[295.0,7],[295.0,5]]],["Romanian deadlift",[[235.0,9],[235.0,9]]],["Seated leg curl",[[145.0,8],[130.0,7]]],["Adductors",[[200.0,8],[200.0,7]]],["Calf raise",[[405.0,12],[405.0,10]]]]],["2026-09-25","push",[["Incline bench press",[[195.0,6],[185.0,7],[165.0,9],[165.0,12]]],["Shoulder press",[[125.0,8],[125.0,7]]],["Pec deck",[[225.0,8],[225.0,7]]],["Lateral raise",[[30.0,13],[30.0,13]]],["Tricep press down",[[235.0,9],[235.0,8]]]]],["2026-09-26","pull",[["Lat pulldown (iso)",[[190.0,10],[190.0,10]]],["Seated row (iso)",[[190.0,9],[190.0,8]]],["Rear delt fly",[[187.5,8],[187.5,8]]],["Bicep curl machine",[[155.0,9],[155.0,7]]]]],["2026-09-28","push",[["Incline bench press",[[205.0,4],[185.0,7]]]]],["2026-09-29","pull",[["Lat pulldown (iso)",[[190.0,12],[190.0,10]]],["Seated row (iso)",[[190.0,10],[190.0,8]]],["Rear delt fly",[[187.5,11],[187.5,9]]],["Bicep curl machine",[[155.0,10],[155.0,9]]],["Ab crunch",[[230.0,10],[230.0,10]]]]],["2026-10-01","legs",[["Smith back squat",[[315.0,5],[275.0,9]]],["Romanian deadlift",[[245.0,7],[245.0,5]]],["Adductors",[[200.0,9],[200.0,7]]],["Calf raise",[[407.5,13],[407.5,13]]],["Seated leg curl",[[145.0,9],[145.0,7]]],["Leg extension",[[247.5,10],[247.5,10]]]]],["2026-10-02","push",[["Incline bench press",[[205.0,5],[185.0,7]]],["Shoulder press",[[125.0,9],[125.0,8]]],["Tricep press down",[[235.0,9],[235.0,9]]]]],["2026-10-05","legs",[["Smith back squat",[[315.0,6],[275.0,9]]],["Romanian deadlift",[[255.0,6],[255.0,4]]]]],["2026-10-06","push",[["Flat Smith bench",[[225.0,3]]],["Shoulder press",[[125.0,10],[125.0,9]]],["Pec deck",[[227.5,9],[227.5,7]]],["Lateral raise",[[30.0,18],[30.0,13]]],["Tricep press down",[[235.0,12]]]]],["2026-10-07","pull",[["Lat pulldown (iso)",[[195.0,9],[195.0,8],[195.0,8]]],["Seated row (iso)",[[195.0,9],[195.0,8]]],["Rear delt fly",[[200.0,9],[200.0,8]]]]],["2026-10-12","push",[["Shoulder press",[[130.0,7],[130.0,7]]],["Lateral raise",[[30.0,15],[30.0,15]]]]],["2026-10-13","pull",[["Lat pulldown (iso)",[[195.0,9],[195.0,9],[195.0,8]]],["Seated row (iso)",[[200.0,7],[200.0,8]]],["Hammer curl",[[40.0,10],[40.0,10]]],["Bicep curl machine",[[157.5,10],[157.5,10]]],["Ab crunch",[[235.0,10],[235.0,10]]]]],["2026-10-14","legs",[["Smith back squat",[[315.0,8],[295.0,6],[225.0,8]]]]],["2026-10-16","push",[["Pec deck",[[227.5,9],[227.5,8]]]]],["2026-10-17","pull",[["Lat pulldown (iso)",[[200.0,9],[200.0,8]]],["Seated row (iso)",[[200.0,8],[200.0,8]]],["Rear delt fly",[[200.0,10],[200.0,8]]],["Hammer curl",[[45.0,10],[45.0,10]]],["Bicep curl machine",[[157.5,11],[157.5,10]]],["Ab crunch",[[240.0,10],[240.0,10]]]]],["2026-10-18","legs",[["Seated leg curl",[[150.0,9],[150.0,9],[150.0,9]]],["Leg extension",[[247.5,12],[247.5,10]]]]],["2026-10-20","push",[["Incline bench press",[[205.0,4],[185.0,7],[165.0,8]]],["Shoulder press",[[130.0,7]]],["Pec deck",[[240.0,6],[220.0,7]]],["Tricep press down",[[240.0,8],[235.0,7]]]]],["2026-10-21","pull",[["Lat pulldown (iso)",[[200.0,10],[200.0,8]]],["Seated row (iso)",[[200.0,9],[200.0,8]]],["Rear delt fly",[[205.0,8],[205.0,8]]],["Hammer curl",[[45.0,11],[45.0,11]]],["Bicep curl machine",[[160.0,9],[160.0,9]]],["Ab crunch",[[245.0,9],[245.0,10]]]]],["2026-10-22","legs",[["Smith back squat",[[315.0,4],[295.0,7],[255.0,9]]],["Romanian deadlift",[[255.0,8],[255.0,8]]],["Adductors",[[207.5,11]]]]],["2026-10-24","push",[["Pec deck",[[240.0,9],[240.0,7]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-10-25","pull",[["Lat pulldown (iso)",[[205.0,8],[205.0,8]]],["Seated row (iso)",[[200.0,10],[200.0,8]]],["Hammer curl",[[50.0,8],[50.0,7]]],["Bicep curl machine",[[160.0,9],[160.0,8]]],["Ab crunch",[[245.0,10],[245.0,10]]]]],["2026-10-26","legs",[["Seated leg curl",[[155.0,8],[155.0,7]]],["Leg extension",[[247.5,13],[247.5,11]]]]],["2026-10-28","push",[["Shoulder press",[[130.0,8],[130.0,6]]]]],["2026-10-30","pull",[["Seated row (iso)",[[205.0,8],[205.0,8]]],["Hammer curl",[[50.0,8]]],["Bicep curl machine",[[160.0,10],[160.0,8]]]]],["2026-11-02","push",[["Flat Smith bench",[[205.0,6],[205.0,6]]],["Incline bench press",[[185.0,7],[185.0,5]]],["Shoulder press",[[130.0,9],[130.0,8]]],["Pec deck",[[240.0,8],[220.0,7]]]]],["2026-11-03","pull",[["Lat pulldown (iso)",[[205.0,9],[205.0,8]]],["Seated row (iso)",[[205.0,9],[205.0,8]]],["Rear delt fly",[[205.0,7],[205.0,8]]],["Hammer curl",[[50.0,10],[50.0,9]]],["Bicep curl machine",[[162.5,9],[162.5,8]]],["Ab crunch",[[247.5,11],[247.5,10]]]]],["2026-11-04","legs",[["Smith back squat",[[315.0,6],[295.0,6],[255.0,7]]],["Adductors",[[207.5,13],[207.5,11]]],["Seated leg curl",[[155.0,9],[155.0,7]]]]],["2026-11-07","push",[["Lateral raise",[[35.0,10],[35.0,10]]]]],["2026-11-08","pull",[["Ab crunch",[[247.5,11],[247.5,11]]]]],["2026-11-10","legs",[["Smith back squat",[[335.0,4],[295.0,9],[255.0,6]]],["Seated leg curl",[[160.0,7],[150.0,7]]]]],["2026-11-11","push",[["Flat Smith bench",[[225.0,3],[195.0,8]]],["Incline bench press",[[185.0,6]]],["Shoulder press",[[135.0,6],[130.0,8]]],["Pec deck",[[220.0,9],[220.0,8]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-11-12","pull",[["Lat pulldown (iso)",[[205.0,10],[205.0,8]]],["Bicep curl machine",[[162.5,11],[162.5,8]]],["Ab crunch",[[247.5,12],[247.5,11]]]]],["2026-11-17","pull",[["Lat pulldown (iso)",[[210.0,8],[210.0,8]]],["Seated row (iso)",[[210.0,9],[210.0,8]]],["Rear delt fly",[[205.0,10]]],["Bicep curl machine",[[165.0,8],[165.0,8]]]]],["2026-11-18","legs",[["Smith back squat",[[335.0,4],[295.0,7],[205.0,8]]],["Adductors",[[207.5,14],[207.5,11]]],["Calf raise",[[415.0,13],[415.0,13]]],["Seated leg curl",[[160.0,8],[160.0,7]]],["Leg extension",[[247.5,9],[247.5,8]]]]],["2026-11-20","push",[["Shoulder press",[[135.0,9],[135.0,7]]],["Pec deck",[[220.0,9],[220.0,7]]],["Lateral raise",[[35.0,15],[35.0,12]]]]],["2026-11-21","pull",[["Lat pulldown (iso)",[[210.0,9],[210.0,8]]],["Rear delt fly",[[205.0,9],[200.0,8]]],["Bicep curl machine",[[165.0,12],[165.0,9]]]]],["2026-11-22","legs",[["Smith back squat",[[295.0,9],[295.0,8],[225.0,7]]]]],["2026-11-24","push",[["Flat Smith bench",[[165.0,15],[165.0,11],[165.0,10]]],["Incline bench press",[[135.0,15],[135.0,12]]],["Pec deck",[[200.0,10]]],["Tricep press down",[[220.0,9],[220.0,8]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-11-25","pull",[["Lat pulldown (iso)",[[210.0,10],[210.0,9]]],["Seated row (iso)",[[210.0,10],[210.0,8]]],["Rear delt fly",[[205.0,10],[205.0,9]]],["Hammer curl",[[45.0,9],[45.0,9]]],["Bicep curl machine",[[167.5,9],[167.5,8]]],["Ab crunch",[[247.5,14],[247.5,11]]]]],["2026-11-26","legs",[["Smith back squat",[[315.0,6],[315.0,6],[225.0,9]]],["Leg extension",[[247.5,11],[247.5,8]]]]],["2026-11-28","push",[["Flat Smith bench",[[205.0,7],[205.0,7],[205.0,5]]],["Shoulder press",[[140.0,8],[140.0,6]]],["Pec deck",[[220.0,9],[220.0,7]]],["Lateral raise",[[35.0,10],[35.0,10]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-11-29","pull",[["Hammer curl",[[45.0,11],[45.0,9]]]]],["2026-12-02","push",[["Flat Smith bench",[[165.0,17],[165.0,13]]],["Incline bench press",[[135.0,13],[135.0,9]]],["Pec deck",[[200.0,12],[180.0,7]]],["Tricep press down",[[220.0,9]]],["Lateral raise",[[35.0,13],[35.0,12]]]]],["2026-12-08","push",[["Flat Smith bench",[[205.0,8],[205.0,6]]],["Shoulder press",[[140.0,8]]],["Pec deck",[[220.0,11],[220.0,8]]],["Lateral raise",[[35.0,10],[35.0,10]]],["Tricep press down",[[240.0,10],[240.0,7]]]]],["2026-12-09","pull",[["Lat pulldown (iso)",[[210.0,8],[210.0,8]]],["Rear delt fly",[[205.0,9]]],["Bicep curl machine",[[167.5,10],[167.5,8]]]]],["2026-12-15","legs",[["Smith back squat",[[315.0,7],[295.0,6],[205.0,17]]]]]];
 // your log from July 11 to Dec 15, matched to the exercises in the plan
 function importedWorkouts(T){
   const byName = {};
@@ -218,7 +241,7 @@ function importedWorkouts(T){
 }
 function seed(){
   const T = planTemplates();
-  return {templates:T, workouts:importedWorkouts(T), draft:null, planVersion:PLAN_VERSION};
+  return {templates:T, workouts:importedWorkouts(T), draft:null, bodyweight:[], planVersion:PLAN_VERSION};
 }
 // move an existing log onto the new plan, keeping all history
 function migrate(old){
@@ -237,7 +260,7 @@ function migrate(old){
 // v3: swap the 3 placeholder sessions for your full log
 function addHistory(st){
   st.workouts = st.workouts.filter(w => w.date > '2026-12-15' && !w.imported).concat(importedWorkouts(st.templates));
-  st.planVersion = PLAN_VERSION;
+  st.planVersion = 3;
   return st;
 }
 
@@ -247,7 +270,14 @@ if (!S || !S.templates) S = seed();
 else {
   if ((S.planVersion||1) < 2) S = migrate(S);
   if (S.planVersion < 3) S = addHistory(S);
+  if (S.planVersion < 4) {
+    Object.values(S.templates).flat().forEach(t => { if (t.name==='Lateral raise'||t.name==='Calf raise'){ t.drop = true; t.note = (t.name==='Calf raise'?'Pause at bottom. ':'') + DROP; } });
+    // refresh imported history (fixed sets that came after drop sets)
+    S.workouts = S.workouts.filter(w => !w.imported).concat(importedWorkouts(S.templates));
+    S.planVersion = 4;
+  }
 }
+if (!S.bodyweight) S.bodyweight = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 save();
 
@@ -276,8 +306,12 @@ const topW = e => Math.max(...setsOf(e).map(x=>x.w));
 function fmtSets(e){
   const groups = [];
   setsOf(e).forEach(x => { const g = groups[groups.length-1]; if (g && g.w === x.w) g.r.push(x.r); else groups.push({w:x.w, r:[x.r]}); });
-  return groups.map(g => `${fmtW(g.w)} × ${g.r.join(', ')}`).join(' · ');
+  let out = groups.map(g => `${fmtW(g.w)} × ${g.r.join(', ')}`).join(' · ');
+  const dr = (e.drops||[]).filter(x => x && x.r != null);
+  if (dr.length) out += ` · drops ${dr.map(x => `${fmtW(x.w)}×${x.r}`).join(', ')}`;
+  return out;
 }
+function notesOf(e){ return (e.notes||[]).map((n,k)=>n?`Set ${k+1}: ${n}`:null).filter(Boolean); }
 function historyOf(exId){
   return [...S.workouts].sort((a,b)=>a.date.localeCompare(b.date))
     .map(w => ({date:w.date, e:w.entries.find(x=>x.exId===exId)}))
@@ -335,6 +369,8 @@ function render(){
   else if (view.name === 'progress') app.innerHTML = Progress();
   else if (view.name === 'chart') app.innerHTML = Chart(view.id);
   else if (view.name === 'calendar') app.innerHTML = Calendar();
+  else if (view.name === 'volume') app.innerHTML = Volume();
+  else if (view.name === 'bw') app.innerHTML = BodyWeight();
   bind();
 }
 
@@ -359,11 +395,14 @@ function Home(){
     <button class="iconbtn" data-settings aria-label="Settings">${gear}</button></div>
     <div class="hero">${hero}</div>
     ${resume}
+    ${(()=>{ const own = S.workouts.some(w=>!w.imported) || S.bodyweight.length; const days = S.lastBackup ? daysBetween(S.lastBackup, todayISO()) : null; return own && (days==null || days>=14) ? `<button class="resume" data-settings style="border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08)"><div style="font-weight:700">Back up your workouts</div><div class="muted" style="font-size:13px;margin-top:2px">${days==null?'No backup yet':`Last backup ${days} days ago`} · tap to export</div></button>` : ''; })()}
     <h2>Start a day</h2>
     <div class="days">${['push','pull','legs'].map(k=>`<button class="daybtn" data-start="${k}">${LABEL[k]}<small>${S.templates[k].length} exercises</small></button>`).join('')}</div>
     <h2>Progress</h2>
     <button class="item list" data-progress style="border-radius:18px"><div><div style="font-weight:700">Progress charts</div><div class="muted" style="font-size:13px;margin-top:2px">Every exercise since July 11${stalls?` · <span style="color:var(--amber)">${stalls} stalling</span>`:''}</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
     <button class="item list" data-calendar style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Calendar</div><div class="muted" style="font-size:13px;margin-top:2px">See which days you trained</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
+    ${(()=>{ const {tot}=weeklyVolume(); const n=['chest','back','quads','hamstrings'].filter(m=>tot[m]>=TARGETS[m][0]).length; return `<button class="item list" data-volume style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Weekly volume</div><div class="muted" style="font-size:13px;margin-top:2px">${n} of 4 main muscles in range · last 7 days</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>`; })()}
+    ${(()=>{ const bw=bwSorted(); const l=bw[bw.length-1]; return `<button class="item list" data-bw style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Body weight</div><div class="muted" style="font-size:13px;margin-top:2px">${l?`${fmtW(l.lb)} lb · ${fmtDate(l.date,{month:'short',day:'numeric'})}`:'Tap to log your weight'}</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>`; })()}
     <h2>History</h2>
     <div class="list">${hist.length ? hist.map(w=>`<button class="item" data-detail="${w.id}"><div><div style="font-weight:700">${LABEL[w.day]}</div><div class="muted" style="font-size:13px;margin-top:2px">${fmtDate(w.date)} · ${w.entries.length} exercise${w.entries.length===1?'':'s'}</div></div><span class="tag">${LABEL[w.day]}</span></button>`).join('') : `<div class="empty">No workouts yet.</div>`}</div>
     ${all.length > 8 ? `<button class="ghost" data-allhist style="margin:12px auto 0;display:block">${view.allHist ? 'Show less' : `Show all ${all.length} workouts`}</button>` : ''}
@@ -418,8 +457,17 @@ function ExCard(en, t, i){
   const sets = en.reps.map((r,k)=>{
     const cls = r==null ? '' : (r<6 ? 'low' : (r>=10 ? 'top' : ''));
     const ph = last && last.reps[k]!=null ? last.reps[k] : '–';
-    return `<div class="set ${cls}"><label>Set ${k+1}</label><input inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" value="${r??''}" data-rep="${i}:${k}"></div>`;
+    const hasNote = en.notes && en.notes[k] != null;
+    return `<div class="set ${cls}"><label>Set ${k+1}<button class="notebtn ${hasNote?'on':''}" data-noteopen="${i}:${k}" aria-label="Add note">✎</button></label><input inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" value="${r??''}" data-rep="${i}:${k}"></div>`;
   }).join('');
+  const notes = en.reps.map((_,k) => (en.notes && en.notes[k] != null) ? `<div class="noterow"><span>Set ${k+1}</span><input placeholder="e.g. spotted, partials, felt shoulder" value="${esc(en.notes[k])}" data-note="${i}:${k}"></div>` : '').join('');
+  const lastDrops = last && last.drops ? last.drops : [];
+  const drops = t.drop ? `<div class="drops"><div class="drops-h">Drop sets <span>to failure · not used for next weight</span></div>${en.reps.map((_,k)=>{
+      const dv = (en.drops && en.drops[k]) || {};
+      const phW = (lastDrops[k] && lastDrops[k].w) || (en.weight ? Math.round(en.weight*0.65/2.5)*2.5 : '');
+      const phR = (lastDrops[k] && lastDrops[k].r) || '–';
+      return `<div class="droprow"><span>After set ${k+1}</span><input inputmode="decimal" placeholder="${phW}" value="${dv.w??''}" data-dw="${i}:${k}"><em>lb ×</em><input inputmode="numeric" placeholder="${phR}" value="${dv.r??''}" data-dr="${i}:${k}"></div>`;
+    }).join('')}</div>` : '';
   const edit = editMode ? `<div class="edit-fields">
       <div class="field full"><label>Name</label><input value="${esc(t.name)}" data-tname="${t.id}"></div>
       <div class="field"><label>Weight jump (lb)</label><input inputmode="decimal" value="${t.jump}" data-tjump="${t.id}"></div>
@@ -433,6 +481,8 @@ function ExCard(en, t, i){
     ${(()=>{ const st = statusOf(en.exId); if (!st) return ''; if (st.kind==='stall'||st.kind==='stall2') return `<div class="status ${st.kind}"><b>${st.text}</b><span>${st.tip}</span></div>`; return st.kind==='pr' ? `<div class="mini pr">★ New best last session</div>` : ''; })()}
     <div class="weight"><button class="step" data-wstep="${i}:-1">−</button><input inputmode="decimal" value="${en.weight??''}" placeholder="lb" data-w="${i}"><span class="unit">lb</span><button class="step" data-wstep="${i}:1">+</button></div>
     <div class="sets">${sets}</div>
+    ${notes}
+    ${drops}
     <div class="setctl"><button class="ghost" data-addset="${i}">+ Set</button>${en.reps.length>1?`<button class="ghost" data-rmset="${i}">− Set</button>`:''}</div>
     ${edit}
   </div>`;
@@ -556,6 +606,93 @@ function Chart(exId){
     <div class="list">${recent}</div>
   </div>`;
 }
+/* ---------- weekly volume ---------- */
+const MUSCLE_MAP = {
+  'Flat Smith bench':{chest:1, triceps:.5, 'front delts':.5}, 'Incline bench press':{chest:1, 'front delts':.5, triceps:.5},
+  'Pec deck':{chest:1}, 'Shoulder press':{'front delts':1, 'side delts':.5, triceps:.5}, 'Lateral raise':{'side delts':1},
+  'Overhead tricep extension':{triceps:1}, 'Tricep press down':{triceps:1},
+  'Lat pulldown (iso)':{back:1, biceps:.5}, 'Seated row (iso)':{back:1, biceps:.5, 'rear delts':.5}, 'Rear delt fly':{'rear delts':1},
+  'Dumbbell shrug':{traps:1}, 'Bicep curl machine':{biceps:1}, 'Hammer curl':{biceps:1, forearms:.5}, 'Pronated curl':{forearms:1, biceps:.5},
+  'Ab crunch':{abs:1}, 'Smith back squat':{quads:1, glutes:.5, adductors:.5}, 'Romanian deadlift':{hamstrings:1, glutes:1},
+  'Seated leg curl':{hamstrings:1}, 'Leg extension':{quads:1}, 'Adductors':{adductors:1}, 'Calf raise':{calves:1}
+};
+const TARGETS = { chest:[10,20], back:[10,20], quads:[10,20], hamstrings:[10,20],
+  'side delts':[6,16], 'rear delts':[6,16], triceps:[6,16], biceps:[6,16], glutes:[6,16], calves:[6,16],
+  'front delts':[4,12], traps:[4,12], forearms:[4,12], abs:[4,12], adductors:[4,12] };
+const MUSCLE_ORDER = Object.keys(TARGETS);
+function weeklyVolume(){
+  const today = todayISO(), cut = (()=>{ const d=new Date(today+'T12:00:00'); d.setDate(d.getDate()-6); return d.toISOString().slice(0,10); })();
+  const tot = {}; MUSCLE_ORDER.forEach(m=>tot[m]=0);
+  const list = S.workouts.filter(w => w.date >= cut && w.date <= today).map(w=>w.entries);
+  if (S.draft && S.draft.date >= cut) list.push(S.draft.entries);
+  list.forEach(entries => entries.forEach(e => {
+    const t = findTpl(e.exId), map = MUSCLE_MAP[t ? t.name : e.name] || MUSCLE_MAP[e.name]; if (!map) return;
+    const sets = e.reps.filter(r=>r!=null).length + (e.extra||[]).length + 0.5*(e.drops||[]).filter(x=>x&&x.r!=null).length;
+    Object.entries(map).forEach(([m,f]) => tot[m] += sets*f);
+  }));
+  return {tot, cut};
+}
+function Volume(){
+  const {tot, cut} = weeklyVolume();
+  const rows = MUSCLE_ORDER.map(m => {
+    const v = Math.round(tot[m]*2)/2, [lo,hi] = TARGETS[m], max = Math.max(hi*1.25, v);
+    const cls = v < lo ? 'low' : v > hi ? 'high' : 'ok';
+    return `<div class="vrow"><div class="row between"><b>${m[0].toUpperCase()+m.slice(1)}</b><span class="v ${cls}">${fmtW(v)} <small>/ ${lo}–${hi}</small></span></div>
+      <div class="vbar"><i class="zone" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%"></i><i class="fill ${cls}" style="width:${Math.min(100,v/max*100)}%"></i></div></div>`;
+  }).join('');
+  const main = ['chest','back','quads','hamstrings'].filter(m => tot[m] >= TARGETS[m][0]).length;
+  return `<div class="wrap">
+    <div class="row between"><button class="iconbtn" data-home aria-label="Back">${back}</button></div>
+    <div style="margin-top:16px" class="eyebrow">Last 7 days · ${fmtDate(cut,{month:'short',day:'numeric'})} – today</div>
+    <h1>Weekly volume</h1>
+    <div class="muted" style="font-size:14px;margin-top:6px">${main} of 4 main muscles in range. Hard sets per muscle, counting the main muscle as 1 set and helpers as ½. Drop sets count as ½. Shaded area is the target range.</div>
+    <div class="list" style="margin-top:16px;padding:6px 0">${rows}</div>
+    <div class="muted" style="font-size:12.5px;margin-top:10px">Includes the workout you're doing now. Exercises you add yourself aren't counted yet.</div>
+  </div>`;
+}
+/* ---------- body weight ---------- */
+function lineChart(dates, vals, sel, unit){
+  const W=340, H=190, L=40, R=12, T=14, B=26;
+  if (!vals.length) return '';
+  let mn=Math.min(...vals), mx=Math.max(...vals); const pad=(mx-mn)*0.15||2; mn-=pad; mx+=pad;
+  const t0=new Date(dates[0]+'T12:00:00').getTime(), t1=new Date(dates[dates.length-1]+'T12:00:00').getTime(), span=(t1-t0)||1;
+  const X = d => vals.length===1 ? (L+W-R)/2 : L + (new Date(d+'T12:00:00').getTime()-t0)/span*(W-L-R);
+  const Y = v => T + (1-(v-mn)/(mx-mn))*(H-T-B);
+  const pts = dates.map((d,i)=>[X(d), Y(vals[i])]);
+  const line = pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+  const grid = [0,0.5,1].map(f => { const v=mn+(mx-mn)*f, y=Y(v); return `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="rgba(0,170,255,.12)"/><text x="${L-6}" y="${y+4}" text-anchor="end" fill="#5a7aa3" font-size="10">${Math.round(v*10)/10}</text>`; }).join('');
+  const dots = pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===sel?6:3.2}" fill="${i===sel?'#fff':'#1fb6ff'}" stroke="${i===sel?'#1fb6ff':'none'}" stroke-width="3"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" data-pt="${i}"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${grid}
+    ${pts.length>1?`<polyline points="${line}" fill="none" stroke="#1fb6ff" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px rgba(31,182,255,.7))"/>`:''}${dots}
+    <text x="${L}" y="${H-6}" fill="#5a7aa3" font-size="10">${fmtDate(dates[0],{month:'short',day:'numeric'})}</text>
+    <text x="${W-R}" y="${H-6}" text-anchor="end" fill="#5a7aa3" font-size="10">${fmtDate(dates[dates.length-1],{month:'short',day:'numeric'})}</text></svg>`;
+}
+function bwSorted(){ return [...S.bodyweight].sort((a,b)=>a.date.localeCompare(b.date)); }
+function BodyWeight(){
+  const bw = bwSorted();
+  const today = todayISO(), todays = bw.find(x=>x.date===today);
+  const sel = view.pt != null && view.pt < bw.length ? view.pt : bw.length-1;
+  const lastV = bw.length ? bw[bw.length-1].lb : null;
+  const avg7 = (()=>{ const d=new Date(today+'T12:00:00'); d.setDate(d.getDate()-6); const c=d.toISOString().slice(0,10); const v=bw.filter(x=>x.date>=c).map(x=>x.lb); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; })();
+  const ch30 = (()=>{ if (bw.length<2) return null; const d=new Date(today+'T12:00:00'); d.setDate(d.getDate()-30); const c=d.toISOString().slice(0,10); const old = bw.find(x=>x.date>=c) || bw[0]; return lastV - old.lb; })();
+  return `<div class="wrap">
+    <div class="row between"><button class="iconbtn" data-home aria-label="Back">${back}</button></div>
+    <div style="margin-top:16px" class="eyebrow">Body weight</div>
+    <h1>${lastV!=null?`${fmtW(lastV)} lb`:'Body weight'}</h1>
+    <div class="bwform">
+      <input type="date" value="${today}" data-bwdate>
+      <div class="weight" style="margin:0;flex:1"><input inputmode="decimal" placeholder="${lastV??'lb'}" value="${todays?todays.lb:''}" data-bwval><span class="unit">lb</span></div>
+      <button class="primary" style="flex:none;padding:14px 18px" data-bwsave>Save</button>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div><small>Latest</small><b>${lastV!=null?fmtW(lastV):'—'}</b></div>
+      <div><small>7-day avg</small><b>${avg7!=null?fmtW(Math.round(avg7*10)/10):'—'}</b></div>
+      <div><small>30 days</small><b style="color:var(--sky)">${ch30!=null?(ch30>=0?'+':'')+fmtW(Math.round(ch30*10)/10):'—'}</b></div>
+    </div>
+    ${bw.length ? `<div class="chart">${lineChart(bw.map(x=>x.date), bw.map(x=>x.lb), sel)}<div class="ptinfo"><span class="muted">${fmtDate(bw[sel].date)}</span><b>${fmtW(bw[sel].lb)} lb</b></div></div>` : `<div class="empty">Log your weight to start the chart. Weighing in the morning, before eating, gives the most consistent numbers.</div>`}
+    ${bw.length ? `<h2>Entries</h2><div class="list">${[...bw].reverse().slice(0,30).map(x=>`<div class="detail-ex row between"><div class="muted">${fmtDate(x.date)}</div><div class="row" style="gap:12px"><b>${fmtW(x.lb)} lb</b><button class="ghost danger" data-bwdel="${x.date}" aria-label="Delete">✕</button></div></div>`).join('')}</div>` : ''}
+  </div>`;
+}
 function Detail(id){
   const w = S.workouts.find(x=>x.id===id);
   if (!w) return Home();
@@ -563,7 +700,7 @@ function Detail(id){
     <div class="row between"><button class="iconbtn" data-home aria-label="Back">${back}</button><button class="ghost danger" data-delw="${w.id}">Delete</button></div>
     <div style="margin-top:16px" class="eyebrow">${fmtDate(w.date,{weekday:'long', month:'long', day:'numeric', year:'numeric'})}</div>
     <h1>${LABEL[w.day]} day</h1>
-    <div class="list" style="margin-top:18px">${w.entries.map(e=>`<div class="detail-ex"><div style="font-weight:700">${esc(e.name)}</div><div class="muted" style="margin-top:3px">${fmtSets(e)}</div></div>`).join('') || '<div class="empty">Nothing logged.</div>'}</div>
+    <div class="list" style="margin-top:18px">${w.entries.map(e=>`<div class="detail-ex"><div style="font-weight:700">${esc(e.name)}</div><div class="muted" style="margin-top:3px">${fmtSets(e)}</div>${notesOf(e).map(n=>`<div class="notetxt">📝 ${esc(n)}</div>`).join('')}</div>`).join('') || '<div class="empty">Nothing logged.</div>'}</div>
   </div>`;
 }
 
@@ -599,13 +736,14 @@ const closeSheet = () => $('#overlay').innerHTML = '';
 
 function settingsSheet(){
   const o = sheet(`<div style="font-weight:800;font-size:18px">Settings</div>
-    <div class="muted" style="font-size:14px;margin-top:4px">Your workouts are saved on this phone. Back them up now and then.</div>
+    <div class="muted" style="font-size:14px;margin-top:4px">Your workouts are saved on this phone. Back them up every couple of weeks. Last backup: ${S.lastBackup?fmtDate(S.lastBackup):'never'}.</div>
     <div class="btnrow">
       <button class="btn" data-export>Export backup</button>
       <label class="btn">Import backup<input type="file" accept="application/json,.json" data-import hidden></label>
       <button class="btn danger" data-reset>Reset everything</button>
     </div>`);
   o.querySelector('[data-export]').onclick = () => {
+    S.lastBackup = todayISO(); save();
     const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `liftlog-backup-${todayISO()}.json`; a.click();
   };
@@ -622,6 +760,10 @@ function bind(){
   const q0 = s => A.querySelector(s);
   A.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   A.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>go({name:'detail', id:b.dataset.detail}));
+  if (q0('[data-volume]')) q0('[data-volume]').onclick=()=>go({name:'volume'});
+  if (q0('[data-bw]')) q0('[data-bw]').onclick=()=>go({name:'bw'});
+  if (q0('[data-bwsave]')) q0('[data-bwsave]').onclick=()=>{ const v=num(q0('[data-bwval]').value), dt=q0('[data-bwdate]').value||todayISO(); if(!(v>50&&v<700)){ toast('Enter your weight in lb'); return; } S.bodyweight=S.bodyweight.filter(x=>x.date!==dt); S.bodyweight.push({date:dt, lb:v}); save(); view.pt=null; render(); toast('Weight saved'); };
+  A.querySelectorAll('[data-bwdel]').forEach(b=>b.onclick=()=>{ if(confirm('Delete this entry?')){ S.bodyweight=S.bodyweight.filter(x=>x.date!==b.dataset.bwdel); save(); view.pt=null; render(); } });
   if (q0('[data-calendar]')) q0('[data-calendar]').onclick=()=>go({name:'calendar'});
   A.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{ if (b.disabled) return; view.month=b.dataset.month; render(); });
   if (q0('[data-discard]')) q0('[data-discard]').onclick=()=>{ if(confirm('Discard this unfinished workout? Nothing from it will be saved.')){ S.draft=null; save(); render(); toast('Workout discarded'); } };
@@ -644,7 +786,14 @@ function bind(){
   q('[data-date]').onchange = e => { if (e.target.value){ d.date = e.target.value; save(); render(); } };
   q('[data-timer]').onclick = timerSheet;
   q('[data-finish]').onclick = () => {
-    const entries = d.entries.map(e=>({...e, name:T(e.exId).name, reps:e.reps.filter(r=>r!=null)})).filter(e=>e.weight!=null && e.reps.length);
+    const entries = d.entries.map(e=>{
+      const keep = e.reps.map((r,k)=>k).filter(k=>e.reps[k]!=null);
+      const out = {exId:e.exId, name:T(e.exId).name, weight:e.weight, reps:keep.map(k=>e.reps[k])};
+      const n = keep.map(k=>(e.notes&&e.notes[k]||'').trim()); if (n.some(Boolean)) out.notes = n.map(x=>x||null);
+      const dr = keep.map(k=>{ const x=e.drops&&e.drops[k]; if (!x||x.r==null) return null; return {w:x.w!=null?x.w:(e.weight?Math.round(e.weight*0.65/2.5)*2.5:0), r:x.r}; });
+      if (dr.some(Boolean)) out.drops = dr;
+      return out;
+    }).filter(e=>e.weight!=null && e.reps.length);
     if (!entries.length){ toast('Log at least one set first'); return; }
     const missing = d.entries.length - entries.length;
     if (missing && !confirm(`${missing} exercise${missing>1?'s have':' has'} no reps logged. Finish anyway?`)) return;
@@ -662,7 +811,12 @@ function bind(){
       const box=inp.parentElement; box.classList.toggle('low', v!=null&&v<6); box.classList.toggle('top', v!=null&&v>=10); refreshCard(i); };
   });
   A.querySelectorAll('[data-addset]').forEach(b=>b.onclick=()=>{ d.entries[+b.dataset.addset].reps.push(null); save(); render(); });
-  A.querySelectorAll('[data-rmset]').forEach(b=>b.onclick=()=>{ d.entries[+b.dataset.rmset].reps.pop(); save(); render(); });
+  A.querySelectorAll('[data-noteopen]').forEach(b=>b.onclick=(ev)=>{ ev.preventDefault(); const [i,k]=b.dataset.noteopen.split(':').map(Number); const en=d.entries[i]; en.notes=en.notes||[]; if (en.notes[k]==null) en.notes[k]=''; else if (!en.notes[k]) en.notes[k]=null; save(); render(); const f=document.querySelector(`[data-note="${i}:${k}"]`); if(f) f.focus(); });
+  A.querySelectorAll('[data-note]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.note.split(':').map(Number); const en=d.entries[i]; en.notes=en.notes||[]; en.notes[k]=inp.value; save(); });
+  const setDrop=(i,k,key,v)=>{ const en=d.entries[i]; en.drops=en.drops||[]; en.drops[k]=Object.assign({},en.drops[k]||{}, {[key]:v}); save(); };
+  A.querySelectorAll('[data-dw]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.dw.split(':').map(Number); setDrop(i,k,'w',num(inp.value)); });
+  A.querySelectorAll('[data-dr]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.dr.split(':').map(Number); setDrop(i,k,'r',num(inp.value)); });
+  A.querySelectorAll('[data-rmset]').forEach(b=>b.onclick=()=>{ const en=d.entries[+b.dataset.rmset]; en.reps.pop(); if(en.notes) en.notes.length=Math.min(en.notes.length,en.reps.length); if(en.drops) en.drops.length=Math.min(en.drops.length,en.reps.length); save(); render(); });
   // template editing
   A.querySelectorAll('[data-tname]').forEach(i=>i.onchange=()=>{ const v=i.value.trim(); if(v){ T(i.dataset.tname).name=v; save(); render(); }});
   A.querySelectorAll('[data-tjump]').forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v>0){ T(i.dataset.tjump).jump=v; save(); render(); }});
