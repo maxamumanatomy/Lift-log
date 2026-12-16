@@ -153,6 +153,22 @@
   .chart{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 8px 12px}
   .ptinfo{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px;font-size:14px}
   .ptinfo b{font-size:16px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+  .cal-dow{text-align:center;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-bottom:2px}
+  .cal-cell{aspect-ratio:1/1.15;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;position:relative;min-width:0}
+  .cal-cell.empty{background:none;border:0}
+  .cal-num{font-size:14px;font-weight:600;color:var(--muted)}
+  .cal-cell.today{border-color:var(--blue2);box-shadow:0 0 14px -4px rgba(0,180,255,.9)}
+  .cal-cell.today .cal-num{color:#fff}
+  .cal-cell.has .cal-num{color:#fff}
+  .cal-tag{margin-top:auto;margin-bottom:2px;font-size:10px;font-weight:700;padding:2px 5px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cal-more{position:absolute;top:3px;right:5px;font-size:11px;font-weight:700;color:var(--sky)}
+  .cal-cell.push{background:rgba(10,132,255,.22);border-color:rgba(10,132,255,.6)} .cal-cell.push .cal-tag,.legend i.push{background:#0a84ff;color:#fff}
+  .cal-cell.pull{background:rgba(0,212,255,.14);border-color:rgba(0,212,255,.5)} .cal-cell.pull .cal-tag,.legend i.pull{background:#00c8f0;color:#02060f}
+  .cal-cell.legs{background:rgba(124,108,255,.2);border-color:rgba(124,108,255,.6)} .cal-cell.legs .cal-tag,.legend i.legs{background:#7c6cff;color:#fff}
+  .cal-cell.upper,.cal-cell.lower{background:rgba(143,179,217,.12);border-color:rgba(143,179,217,.35)} .cal-cell.upper .cal-tag,.cal-cell.lower .cal-tag,.legend i.upper,.legend i.lower{background:#8fb3d9;color:#02060f}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:16px;font-size:13px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px} .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
 </style>
 </head>
 <body>
@@ -318,6 +334,7 @@ function render(){
   else if (view.name === 'detail') app.innerHTML = Detail(view.id);
   else if (view.name === 'progress') app.innerHTML = Progress();
   else if (view.name === 'chart') app.innerHTML = Chart(view.id);
+  else if (view.name === 'calendar') app.innerHTML = Calendar();
   bind();
 }
 
@@ -346,6 +363,7 @@ function Home(){
     <div class="days">${['push','pull','legs'].map(k=>`<button class="daybtn" data-start="${k}">${LABEL[k]}<small>${S.templates[k].length} exercises</small></button>`).join('')}</div>
     <h2>Progress</h2>
     <button class="item list" data-progress style="border-radius:18px"><div><div style="font-weight:700">Progress charts</div><div class="muted" style="font-size:13px;margin-top:2px">Every exercise since July 11${stalls?` · <span style="color:var(--amber)">${stalls} stalling</span>`:''}</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
+    <button class="item list" data-calendar style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Calendar</div><div class="muted" style="font-size:13px;margin-top:2px">See which days you trained</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
     <h2>History</h2>
     <div class="list">${hist.length ? hist.map(w=>`<button class="item" data-detail="${w.id}"><div><div style="font-weight:700">${LABEL[w.day]}</div><div class="muted" style="font-size:13px;margin-top:2px">${fmtDate(w.date)} · ${w.entries.length} exercise${w.entries.length===1?'':'s'}</div></div><span class="tag">${LABEL[w.day]}</span></button>`).join('') : `<div class="empty">No workouts yet.</div>`}</div>
     ${all.length > 8 ? `<button class="ghost" data-allhist style="margin:12px auto 0;display:block">${view.allHist ? 'Show less' : `Show all ${all.length} workouts`}</button>` : ''}
@@ -425,6 +443,49 @@ function spark(vals){
   const W=84, H=30, mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1;
   const pts = vals.map((v,i)=>`${(i/(vals.length-1)*W).toFixed(1)},${(H-3-(v-mn)/r*(H-6)).toFixed(1)}`).join(' ');
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="#1fb6ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+const CAL_MIN = '2026-07', CAL_MAX = '2027-12';
+const pad2 = n => String(n).padStart(2,'0');
+function Calendar(){
+  const ym = view.month || todayISO().slice(0,7);
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m-1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay();
+  const byDate = {};
+  S.workouts.forEach(w => { (byDate[w.date] = byDate[w.date] || []).push(w); });
+  const today = todayISO();
+  let cells = '';
+  for (let i=0; i<lead; i++) cells += '<div class="cal-cell empty"></div>';
+  let count = 0; const tally = {};
+  for (let d=1; d<=days; d++){
+    const iso = `${y}-${pad2(m)}-${pad2(d)}`;
+    const ws = byDate[iso] || [];
+    if (ws.length){ count++; ws.forEach(w => tally[w.day] = (tally[w.day]||0)+1); }
+    const w = ws[0];
+    cells += `<${w?`button data-detail="${w.id}"`:'div'} class="cal-cell ${iso===today?'today':''} ${w?'has '+w.day:''}">
+      <span class="cal-num">${d}</span>${w?`<span class="cal-tag">${LABEL[w.day]||w.day}</span>`:''}${ws.length>1?'<span class="cal-more">+</span>':''}
+    </${w?'button':'div'}>`;
+  }
+  const prev = m===1 ? `${y-1}-12` : `${y}-${pad2(m-1)}`;
+  const next = m===12 ? `${y+1}-01` : `${y}-${pad2(m+1)}`;
+  const title = first.toLocaleDateString(undefined,{month:'long', year:'numeric'});
+  const summary = count ? Object.entries(tally).map(([k,v])=>`${v} ${LABEL[k]||k}`).join(' · ') : 'No workouts logged';
+  return `<div class="wrap">
+    <div class="row between"><button class="iconbtn" data-home aria-label="Back">${back}</button>
+      ${ym!==today.slice(0,7)?`<button class="ghost" data-month="${today.slice(0,7)}">Today</button>`:''}</div>
+    <div style="margin-top:16px" class="eyebrow">Calendar</div>
+    <div class="row between" style="margin-top:4px">
+      <button class="iconbtn" data-month="${prev}" ${prev<CAL_MIN?'disabled style="opacity:.3"':''} aria-label="Previous month">${back}</button>
+      <h1 style="font-size:26px;margin:0">${title}</h1>
+      <button class="iconbtn" data-month="${next}" ${next>CAL_MAX?'disabled style="opacity:.3"':''} aria-label="Next month" style="transform:scaleX(-1)">${back}</button>
+    </div>
+    <div class="muted" style="text-align:center;font-size:14px;margin-top:6px">${count} workout day${count===1?'':'s'}${count?' · '+summary:''}</div>
+    <div class="cal">
+      ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+      ${cells}
+    </div>
+    <div class="legend">${['push','pull','legs','upper','lower'].map(k=>`<span><i class="${k}"></i>${LABEL[k]}</span>`).join('')}</div>
+    <div class="muted" style="font-size:12.5px;margin-top:8px;text-align:center">Tap a workout day to see what you did.</div>
+  </div>`;
 }
 function Progress(){
   const groups = ['push','pull','legs'].map(k => {
@@ -561,6 +622,8 @@ function bind(){
   const q0 = s => A.querySelector(s);
   A.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   A.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>go({name:'detail', id:b.dataset.detail}));
+  if (q0('[data-calendar]')) q0('[data-calendar]').onclick=()=>go({name:'calendar'});
+  A.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{ if (b.disabled) return; view.month=b.dataset.month; render(); });
   if (q0('[data-discard]')) q0('[data-discard]').onclick=()=>{ if(confirm('Discard this unfinished workout? Nothing from it will be saved.')){ S.draft=null; save(); render(); toast('Workout discarded'); } };
   if (q0('[data-progress]')) q0('[data-progress]').onclick=()=>go({name:'progress'});
   if (q0('[data-allhist]')) q0('[data-allhist]').onclick=()=>{ view.allHist=!view.allHist; render(); };
