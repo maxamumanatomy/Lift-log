@@ -125,34 +125,61 @@ const uid = () => Math.random().toString(36).slice(2,9);
 const ex = (name, jump, sets, note='') => ({id: uid(), name, jump, sets, note});
 
 /* ---------- seed data from the plan ---------- */
-function seed(){
-  const T = {
-    push: [ex('Flat Smith bench',5,2,'Stay in 6–10. No more heavy triples.'), ex('Incline bench press',5,2,'Can swap for OCMD incline'),
-           ex('Supine press',10,2), ex('Pec deck',10,2,'Slow eccentric, 1-sec squeeze'), ex('Shoulder press',5,2),
-           ex('Lateral raise',5,3), ex('Tricep press down',5,2), ex('Tricep pushdown',5,2)],
-    pull: [ex('Lat pulldown (iso)',5,3), ex('Seated row (iso)',5,3), ex('High dumbbell row',5,2), ex('Rear delt fly',5,2),
-           ex('Single-arm shrug',5,2,'Right trap first'), ex('Bicep curl machine',2.5,2), ex('Hammer curl',5,2),
+const PLAN_VERSION = 2;
+const DROP = 'Drop set to failure on sets 2 & 3. Log only the main set.';
+function planTemplates(){
+  return {
+    push: [ex('Flat Smith bench',5,2,'Stay in 6–10. No heavy triples.'), ex('Incline bench press',5,2,'Can swap for OCMD incline'),
+           ex('Pec deck',10,3,'Slow eccentric, 1-sec squeeze'), ex('Shoulder press',5,2),
+           ex('Lateral raise',5,3,DROP), ex('Overhead tricep extension',5,2,'Cable, facing away. Deep stretch behind head.'),
+           ex('Tricep press down',5,2)],
+    pull: [ex('Lat pulldown (iso)',5,3), ex('Seated row (iso)',5,3), ex('Rear delt fly',5,2),
+           Object.assign(ex('Dumbbell shrug',5,2,'Right side first'),{start:75}), ex('Bicep curl machine',2.5,2), ex('Hammer curl',5,2),
            ex('Pronated curl',5,2), ex('Ab crunch',10,2)],
-    legs: [ex('Smith back squat',10,3,'Same weight all sets'), ex('Hack squat / leg press',10,2), ex('Romanian deadlift',10,3,'Use straps'),
-           ex('Leg curl',5,3,'Slow eccentric'), ex('Leg extension',10,2,'Slow, hold at top'), ex('Adductors',10,2), ex('Calf raise',10,3,'Pause at bottom')]
+    legs: [ex('Smith back squat',10,3,'Same weight all sets'), ex('Romanian deadlift',10,3,'Use straps'),
+           ex('Seated leg curl',5,3,'Slow on the way down'), ex('Leg extension',10,3,'Slow, hold at the top'),
+           ex('Adductors',10,2), ex('Calf raise',10,3,'Pause at bottom. '+DROP)]
   };
+}
+// renamed exercises keep their history
+const RENAMED = {'Leg curl':'Seated leg curl','Single-arm shrug':'Dumbbell shrug'};
+function seed(){
+  const T = planTemplates();
   const hist = {
-    push: [[205,[8,6]],[175,[8,6]],[330,[]],[220,[11,8]],[140,[8,6]],[35,[13,12]],[240,[10,7]],[80,[9,8]]],
-    pull: [[210,[8,8]],[210,[10,8]],[65,[11,9]],[205,[9]],[null,[]],[167.5,[10,8]],[45,[11,9]],[60,[13,13]],[247.5,[14,11]]],
-    legs: [[315,[7]],[335,[6]],[255,[8,8]],[160,[8,7]],[247.5,[11,8]],[207.5,[14,11]],[415,[13,13]]]
+    push: {'Flat Smith bench':[205,[8,6]],'Incline bench press':[175,[8,6]],'Pec deck':[220,[11,8]],'Shoulder press':[140,[8,6]],
+           'Lateral raise':[35,[13,12]],'Tricep press down':[240,[10,7]]},
+    pull: {'Lat pulldown (iso)':[210,[8,8]],'Seated row (iso)':[210,[10,8]],'Rear delt fly':[205,[9]],'Bicep curl machine':[167.5,[10,8]],
+           'Hammer curl':[45,[11,9]],'Pronated curl':[60,[13,13]],'Ab crunch':[247.5,[14,11]]},
+    legs: {'Smith back squat':[315,[7]],'Romanian deadlift':[255,[8,8]],'Seated leg curl':[160,[8,7]],'Leg extension':[247.5,[11,8]],
+           'Adductors':[207.5,[14,11]],'Calf raise':[415,[13,13]]}
   };
   const dates = {push:'2026-12-08', pull:'2026-12-09', legs:'2026-12-10'};
   const workouts = Object.keys(T).map(d => ({
     id: uid(), day: d, date: dates[d],
-    entries: T[d].map((e,i) => ({exId:e.id, name:e.name, weight:hist[d][i][0], reps:hist[d][i][1]}))
-      .filter(en => en.weight != null && en.reps.length)
+    entries: T[d].filter(e => hist[d][e.name]).map(e => ({exId:e.id, name:e.name, weight:hist[d][e.name][0], reps:hist[d][e.name][1]}))
   }));
-  return {templates:T, workouts, draft:null};
+  return {templates:T, workouts, draft:null, planVersion:PLAN_VERSION};
+}
+// move an existing log onto the new plan, keeping all history
+function migrate(old){
+  const T = planTemplates();
+  const byName = {};
+  Object.values(old.templates).flat().forEach(e => { byName[e.id] = RENAMED[e.name] || e.name; });
+  const newId = {};
+  Object.values(T).flat().forEach(e => { newId[e.name] = e.id; });
+  // keep jumps you set yourself
+  Object.values(old.templates).flat().forEach(o => { const n = Object.values(T).flat().find(e => e.name === (RENAMED[o.name]||o.name)); if (n && o.jump) n.jump = o.jump; });
+  old.workouts.forEach(w => w.entries.forEach(en => {
+    const name = byName[en.exId] || RENAMED[en.name] || en.name;
+    if (newId[name]) { en.exId = newId[name]; en.name = name; }
+  }));
+  return {templates:T, workouts:old.workouts, draft:null, planVersion:PLAN_VERSION};
 }
 
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
 if (!S || !S.templates) S = seed();
+else if ((S.planVersion||1) < PLAN_VERSION) S = migrate(S);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 save();
 
@@ -244,7 +271,7 @@ function startWorkout(day){
   S.draft = { id: uid(), day, date, entries: S.templates[day].map(e => {
     const last = lastFor(e.id);
     const sug = suggest(last, e.jump);
-    return { exId:e.id, name:e.name, weight: sug ? sug.weight : (last ? last.weight : null), reps: Array(e.sets).fill(null) };
+    return { exId:e.id, name:e.name, weight: sug ? sug.weight : (last ? last.weight : (e.start ?? null)), reps: Array(e.sets).fill(null) };
   })};
   save(); go({name:'workout'});
 }
