@@ -334,7 +334,7 @@ function Home(){
     ? `<div class="eyebrow" style="color:#cfe0ff">Today</div><div class="big">Rest day</div><p>Next up is Push. Sleep, eat, recover.</p><button class="cta" data-start="push">Train anyway →</button>`
     : `<div class="eyebrow" style="color:#cfe0ff">Up next</div><div class="big">${LABEL[nd]} day</div><p>${S.templates[nd].length} exercises · 6–10 reps</p><button class="cta" data-start="${nd}">Start workout →</button>`;
   const d = S.draft;
-  const resume = d ? `<button class="resume" data-resume><div class="row between"><div><div style="font-weight:700">Resume ${LABEL[d.day]} workout</div><div class="muted" style="font-size:13px;margin-top:2px">${fmtDate(d.date)} · in progress</div></div><span class="tag">Open</span></div></button>` : '';
+  const resume = d ? `<button class="resume" data-resume><div class="row between"><div><div style="font-weight:700">Resume ${LABEL[d.day]} workout</div><div class="muted" style="font-size:13px;margin-top:2px">${fmtDate(d.date)} · in progress</div></div><span class="tag">Open</span></div></button><button class="ghost danger" data-discard style="margin-top:8px">Discard this workout</button>` : '';
   const all = sorted(); const hist = view.allHist ? all : all.slice(0,8);
   const stalls = Object.values(S.templates).flat().map(e=>statusOf(e.id)).filter(x=>x && (x.kind==='stall'||x.kind==='stall2')).length;
   return `<div class="wrap">
@@ -561,6 +561,7 @@ function bind(){
   const q0 = s => A.querySelector(s);
   A.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   A.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>go({name:'detail', id:b.dataset.detail}));
+  if (q0('[data-discard]')) q0('[data-discard]').onclick=()=>{ if(confirm('Discard this unfinished workout? Nothing from it will be saved.')){ S.draft=null; save(); render(); toast('Workout discarded'); } };
   if (q0('[data-progress]')) q0('[data-progress]').onclick=()=>go({name:'progress'});
   if (q0('[data-allhist]')) q0('[data-allhist]').onclick=()=>{ view.allHist=!view.allHist; render(); };
   A.querySelectorAll('[data-chart]').forEach(b=>b.onclick=(ev)=>{ ev.stopPropagation(); go({name:'chart', id:b.dataset.chart, from:view}); });
