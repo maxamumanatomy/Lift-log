@@ -180,6 +180,13 @@
   .fill.low{background:linear-gradient(90deg,#b45309,var(--amber))} .fill.ok{background:linear-gradient(90deg,#0a6cff,#00d4ff);box-shadow:0 0 10px rgba(0,190,255,.7)} .fill.high{background:linear-gradient(90deg,#b91c1c,var(--red))}
   .bwform{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
   .bwform .weight{flex:1 1 0;min-width:0}
+  .tip{margin-top:10px;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:4px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+  .tip span{color:var(--muted);line-height:1.45}
+  .tip.good{border-color:rgba(52,211,153,.35)} .tip.good b{color:var(--green)}
+  .tip.info b{color:var(--sky)}
+  .tip.warn{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.06)} .tip.warn b{color:var(--amber)}
+  .tip.bad{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.06)} .tip.bad b{color:var(--red)}
+  .checkin{border-color:rgba(31,182,255,.45)!important;box-shadow:0 0 18px -8px rgba(0,180,255,.8)}
   .bwform input[type=date]{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font-size:15px;color-scheme:dark;width:100%}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
   .cal-dow{text-align:center;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-bottom:2px}
@@ -375,6 +382,7 @@ function render(){
   else if (view.name === 'chart') app.innerHTML = Chart(view.id);
   else if (view.name === 'calendar') app.innerHTML = Calendar();
   else if (view.name === 'volume') app.innerHTML = Volume();
+  else if (view.name === 'checkin') app.innerHTML = Checkin();
   else if (view.name === 'bw') app.innerHTML = BodyWeight();
   bind();
 }
@@ -404,6 +412,7 @@ function Home(){
     <h2>Start a day</h2>
     <div class="days">${['push','pull','legs'].map(k=>`<button class="daybtn" data-start="${k}">${LABEL[k]}<small>${S.templates[k].length} exercises</small></button>`).join('')}</div>
     <h2>Progress</h2>
+    ${(()=>{ const {items}=checkin(); const n=items.filter(x=>x.sev==='warn'||x.sev==='bad').length; return `<button class="item list checkin" data-checkin style="border-radius:18px;margin-bottom:10px"><div><div style="font-weight:700">Weekly check-in</div><div class="muted" style="font-size:13px;margin-top:2px">${n?`<span style="color:var(--amber)">${n} suggestion${n>1?'s':''}</span> · `:''}${fmtDate(daysAgo(6),{month:'short',day:'numeric'})} – ${fmtDate(todayISO(),{month:'short',day:'numeric'})}</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>`; })()}
     <button class="item list" data-progress style="border-radius:18px"><div><div style="font-weight:700">Progress charts</div><div class="muted" style="font-size:13px;margin-top:2px">Every exercise since July 11${stalls?` · <span style="color:var(--amber)">${stalls} stalling</span>`:''}</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
     <button class="item list" data-calendar style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Calendar</div><div class="muted" style="font-size:13px;margin-top:2px">See which days you trained</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>
     ${(()=>{ const {tot}=weeklyVolume(); const n=['chest','back','quads','hamstrings'].filter(m=>tot[m]>=TARGETS[m][0]).length; return `<button class="item list" data-volume style="border-radius:18px;margin-top:10px"><div><div style="font-weight:700">Weekly volume</div><div class="muted" style="font-size:13px;margin-top:2px">${n} of 4 main muscles in range · last 7 days</div></div><span class="arrow" style="font-size:22px;color:var(--blue2)">›</span></button>`; })()}
@@ -628,17 +637,89 @@ const TARGETS = { chest:[10,20], back:[10,20], quads:[10,20], hamstrings:[10,20]
   'side delts':[6,16], 'rear delts':[6,16], triceps:[6,16], biceps:[6,16], glutes:[6,16], calves:[6,16],
   'front delts':[4,12], traps:[4,12], forearms:[4,12], abs:[4,12], adductors:[4,12] };
 const MUSCLE_ORDER = Object.keys(TARGETS);
-function weeklyVolume(){
-  const today = todayISO(), cut = (()=>{ const d=new Date(today+'T12:00:00'); d.setDate(d.getDate()-6); return d.toISOString().slice(0,10); })();
+const daysAgo = n => { const d=new Date(todayISO()+'T12:00:00'); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+function weeklyVolume(days=7, includeDraft=true){
+  const today = todayISO(), cut = daysAgo(days-1);
   const tot = {}; MUSCLE_ORDER.forEach(m=>tot[m]=0);
   const list = S.workouts.filter(w => w.date >= cut && w.date <= today).map(w=>w.entries);
-  if (S.draft && S.draft.date >= cut) list.push(S.draft.entries);
+  if (includeDraft && S.draft && S.draft.date >= cut) list.push(S.draft.entries);
   list.forEach(entries => entries.forEach(e => {
     const t = findTpl(e.exId), map = MUSCLE_MAP[t ? t.name : e.name] || MUSCLE_MAP[e.name]; if (!map) return;
     const sets = e.reps.filter(r=>r!=null).length + (e.extra||[]).length + 0.5*(e.drops||[]).filter(x=>x&&x.r!=null).length;
     Object.entries(map).forEach(([m,f]) => tot[m] += sets*f);
   }));
   return {tot, cut};
+}
+/* ---------- weekly check-in ---------- */
+const ADD_IDEAS = { chest:'Cable fly or chest press machine', back:'Chest-supported row or single-arm pulldown', quads:'Leg press or hack squat',
+  hamstrings:'Lying leg curl', 'side delts':'Cable lateral raise', 'rear delts':'Reverse cable fly', triceps:'Dip machine', biceps:'Incline dumbbell curl',
+  glutes:'Hip thrust', calves:'Seated calf raise', traps:'Smith shrug', abs:'Cable crunch', 'front delts':'Pressing already covers these', forearms:'Wrist curl', adductors:'Wide-stance leg press' };
+function plannedWeekly(){
+  const tot = {}; MUSCLE_ORDER.forEach(m=>tot[m]=0);
+  Object.values(S.templates).flat().forEach(t => { const map = MUSCLE_MAP[t.name]; const sets = t.sets + (t.drop ? 0.5*Math.max(0,t.sets-1) : 0); if (map) Object.entries(map).forEach(([m,f]) => tot[m] += sets*f*7/4); });
+  return tot;
+}
+const cap = m => m[0].toUpperCase()+m.slice(1);
+function checkin(){
+  const items = [];
+  const recent = S.workouts.filter(w => w.date >= daysAgo(13));
+  const avg = (()=>{ const {tot} = weeklyVolume(14, false); const o={}; MUSCLE_ORDER.forEach(m=>o[m]=tot[m]/2); return o; })();
+  const plan = plannedWeekly();
+  const enough = recent.length >= 4;
+  // volume
+  MUSCLE_ORDER.forEach(m => {
+    const [lo, hi] = TARGETS[m], a = Math.round(avg[m]*2)/2, pl = Math.round(plan[m]*2)/2;
+    const big = ['chest','back','quads','hamstrings','side delts','rear delts','triceps','biceps','calves'].includes(m);
+    if (!big) return;
+    if (pl < lo){
+      const cands = Object.entries(S.templates).flatMap(([day,list]) => list.filter(t => (MUSCLE_MAP[t.name]||{})[m] === 1).map(t=>({t,day})));
+      const pick = cands.filter(c => c.t.sets < 4).sort((x,y)=>x.t.sets-y.t.sets)[0];
+      items.push({kind:'vol', sev:'warn', title:`${cap(m)}: plan is short on volume`,
+        text:`Your plan gives about ${fmtW(pl)} hard sets a week (target ${lo}–${hi}). ${pick ? `Adding 1 set to ${pick.t.name} adds about 1.75 a week.` : `Try adding an exercise, such as ${ADD_IDEAS[m]}.`}`,
+        action: pick ? {label:`+1 set on ${pick.t.name}`, id:pick.t.id} : null});
+    } else if (enough && a < lo){
+      items.push({kind:'vol', sev:'info', title:`${cap(m)}: ${fmtW(a)} sets/week logged`,
+        text:`Your plan covers it (about ${fmtW(pl)} a week), but the last 2 weeks came in under ${lo}. Missed sessions or skipped exercises are the likely cause.`});
+    } else if (pl > hi*1.1){
+      items.push({kind:'vol', sev:'info', title:`${cap(m)}: volume is on the high side`,
+        text:`About ${fmtW(pl)} sets a week planned (target ${lo}–${hi}). If recovery feels off, cut a set from one ${m} exercise.`});
+    }
+  });
+  // progress
+  Object.values(S.templates).flat().forEach(t => {
+    const st = statusOf(t.id); if (!st) return;
+    const h = historyOf(t.id); const lastDate = h.length ? h[h.length-1].date : '';
+    if (st.kind === 'pr' && lastDate >= daysAgo(6)) items.push({kind:'pr', sev:'good', title:`New best: ${t.name}`, text:`${fmtSets(h[h.length-1].e)} on ${fmtDate(lastDate,{month:'short',day:'numeric'})}.`});
+    if (st.kind === 'stall' || st.kind === 'stall2') items.push({kind:'stall', sev: st.kind==='stall2'?'bad':'warn', title:`${t.name}: ${st.text.toLowerCase()}`, text: st.tip});
+  });
+  // consistency
+  const wk = S.workouts.filter(w => w.date >= daysAgo(6)).length;
+  items.unshift({kind:'cons', sev: wk>=5?'good':wk>=3?'info':'warn', title:`${wk} workout${wk===1?'':'s'} in the last 7 days`,
+    text: wk>=5 ? 'Right on your Push, Pull, Legs, Rest rhythm.' : wk>=3 ? 'A little under your usual 5–6. Try not to skip the same day twice in a row.' : 'Well under your usual 5–6. If life got busy, just pick up with the next day in the cycle.'});
+  // body weight
+  const bw = bwSorted(), w1 = bw.filter(x=>x.date>=daysAgo(6)), w0 = bw.filter(x=>x.date>=daysAgo(13) && x.date<daysAgo(6));
+  if (w1.length && w0.length){
+    const a1 = w1.reduce((s,x)=>s+x.lb,0)/w1.length, a0 = w0.reduce((s,x)=>s+x.lb,0)/w0.length, d = Math.round((a1-a0)*10)/10;
+    items.push({kind:'bw', sev:'info', title:`Body weight: ${d>=0?'+':''}${fmtW(d)} lb vs last week`, text:`7-day average ${fmtW(Math.round(a1*10)/10)} lb.`});
+  }
+  return {items, enough};
+}
+function Checkin(){
+  const {items, enough} = checkin();
+  const order = {bad:0, warn:1, info:2, good:3};
+  const groups = [['Consistency','cons'],['Volume','vol'],['Progress','stall'],['Wins','pr'],['Body weight','bw']];
+  const html = groups.map(([label,k]) => {
+    const list = items.filter(x => x.kind===k || (k==='stall' && x.kind==='stall')).sort((a,b)=>order[a.sev]-order[b.sev]);
+    if (!list.length) return k==='vol' ? `<h2>${label}</h2><div class="tip good"><b>Every main muscle is in range</b><span>Your plan hits the targets. Keep logging.</span></div>` : '';
+    return `<h2>${label}</h2>` + list.map(x => `<div class="tip ${x.sev}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.action?`<button class="ghost" data-apply="${x.action.id}" style="margin-top:8px;align-self:flex-start">${esc(x.action.label)}</button>`:''}</div>`).join('');
+  }).join('');
+  return `<div class="wrap">
+    <div class="row between"><button class="iconbtn" data-home aria-label="Back">${back}</button></div>
+    <div style="margin-top:16px" class="eyebrow">${fmtDate(daysAgo(6),{month:'short',day:'numeric'})} – ${fmtDate(todayISO(),{month:'short',day:'numeric'})}</div>
+    <h1>Weekly check-in</h1>
+    <div class="muted" style="font-size:14px;margin-top:6px">Built from what you logged. Volume uses your last 2 weeks, since a 4-day cycle doesn't line up with a 7-day week.${enough?'':' Log a couple more weeks for sharper volume advice.'}</div>
+    ${html}
+  </div>`;
 }
 function Volume(){
   const {tot, cut} = weeklyVolume();
@@ -768,6 +849,8 @@ function bind(){
   const q0 = s => A.querySelector(s);
   A.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   A.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>go({name:'detail', id:b.dataset.detail}));
+  if (q0('[data-checkin]')) q0('[data-checkin]').onclick=()=>go({name:'checkin'});
+  A.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{ const t=findTpl(b.dataset.apply); if(!t) return; if(!confirm(`Add a set to ${t.name}? It will have ${t.sets+1} sets from now on.`)) return; t.sets+=1; save(); render(); toast(`${t.name}: ${t.sets} sets`); });
   if (q0('[data-volume]')) q0('[data-volume]').onclick=()=>go({name:'volume'});
   if (q0('[data-bw]')) q0('[data-bw]').onclick=()=>go({name:'bw'});
   if (q0('[data-bwsave]')) q0('[data-bwsave]').onclick=()=>{ const v=num(q0('[data-bwval]').value), dt=q0('[data-bwdate]').value||todayISO(); if(!(v>50&&v<700)){ toast('Enter your weight in lb'); return; } S.bodyweight=S.bodyweight.filter(x=>x.date!==dt); S.bodyweight.push({date:dt, lb:v}); save(); view.pt=null; render(); toast('Weight saved'); };
