@@ -154,7 +154,12 @@
   .ptinfo{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px;font-size:14px}
   .ptinfo b{font-size:16px}
   .set label{display:flex;justify-content:space-between;align-items:center}
-  .notebtn{font-size:13px;color:var(--dim);padding:0 2px;line-height:1} .notebtn.on{color:var(--sky)}
+  .notebtn{font-size:12px;font-weight:700;color:var(--dim);padding:0 3px;line-height:1} .notebtn.on{color:var(--sky)}
+  .set label span{display:flex;gap:4px}
+  .set.custom{border-color:rgba(31,182,255,.45)}
+  .setw{font-size:12px;font-weight:700;color:var(--sky);margin-top:2px}
+  .unitlbl{font-style:normal;color:var(--dim);font-size:13px}
+  .noterow .ghost{flex:none;padding:5px 8px;font-size:12px}
   .noterow{display:flex;align-items:center;gap:10px;margin-top:8px;background:var(--bg2);border-radius:12px;padding:8px 12px}
   .noterow span{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);flex:none}
   .noterow input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:14px}
@@ -458,8 +463,10 @@ function ExCard(en, t, i){
     const cls = r==null ? '' : (r<6 ? 'low' : (r>=10 ? 'top' : ''));
     const ph = last && last.reps[k]!=null ? last.reps[k] : '–';
     const hasNote = en.notes && en.notes[k] != null;
-    return `<div class="set ${cls}"><label>Set ${k+1}<button class="notebtn ${hasNote?'on':''}" data-noteopen="${i}:${k}" aria-label="Add note">✎</button></label><input inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" value="${r??''}" data-rep="${i}:${k}"></div>`;
+    const sw = en.setW && en.setW[k] != null && en.setW[k] !== '' ? en.setW[k] : null;
+    return `<div class="set ${cls} ${sw!=null?'custom':''}"><label>Set ${k+1}<span><button class="notebtn ${sw!=null?'on':''}" data-swopen="${i}:${k}" aria-label="Change weight for this set">lb</button><button class="notebtn ${hasNote?'on':''}" data-noteopen="${i}:${k}" aria-label="Add note">✎</button></span></label><input inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" value="${r??''}" data-rep="${i}:${k}">${sw!=null?`<div class="setw">@ ${fmtW(sw)} lb</div>`:''}</div>`;
   }).join('');
+  const swRows = en.reps.map((_,k) => (en.setW && en.setW[k] !== undefined && en.setW[k] !== null) ? `<div class="noterow"><span>Set ${k+1} weight</span><input inputmode="decimal" placeholder="${en.weight??'lb'}" value="${en.setW[k]===''?'':en.setW[k]}" data-sw="${i}:${k}"><em class="unitlbl">lb</em><button class="ghost" data-swreset="${i}:${k}">Same as others</button></div>` : '').join('');
   const notes = en.reps.map((_,k) => (en.notes && en.notes[k] != null) ? `<div class="noterow"><span>Set ${k+1}</span><input placeholder="e.g. spotted, partials, felt shoulder" value="${esc(en.notes[k])}" data-note="${i}:${k}"></div>` : '').join('');
   const lastDrops = last && last.drops ? last.drops : [];
   const drops = t.drop ? `<div class="drops"><div class="drops-h">Drop sets <span>to failure · not used for next weight</span></div>${en.reps.map((_,k)=>{
@@ -481,6 +488,7 @@ function ExCard(en, t, i){
     ${(()=>{ const st = statusOf(en.exId); if (!st) return ''; if (st.kind==='stall'||st.kind==='stall2') return `<div class="status ${st.kind}"><b>${st.text}</b><span>${st.tip}</span></div>`; return st.kind==='pr' ? `<div class="mini pr">★ New best last session</div>` : ''; })()}
     <div class="weight"><button class="step" data-wstep="${i}:-1">−</button><input inputmode="decimal" value="${en.weight??''}" placeholder="lb" data-w="${i}"><span class="unit">lb</span><button class="step" data-wstep="${i}:1">+</button></div>
     <div class="sets">${sets}</div>
+    ${swRows}
     ${notes}
     ${drops}
     <div class="setctl"><button class="ghost" data-addset="${i}">+ Set</button>${en.reps.length>1?`<button class="ghost" data-rmset="${i}">− Set</button>`:''}</div>
@@ -788,7 +796,11 @@ function bind(){
   q('[data-finish]').onclick = () => {
     const entries = d.entries.map(e=>{
       const keep = e.reps.map((r,k)=>k).filter(k=>e.reps[k]!=null);
-      const out = {exId:e.exId, name:T(e.exId).name, weight:e.weight, reps:keep.map(k=>e.reps[k])};
+      const wOf = k => (e.setW && e.setW[k] != null && e.setW[k] !== '') ? e.setW[k] : e.weight;
+      const main = keep.filter(k => wOf(k) === e.weight), other = keep.filter(k => wOf(k) !== e.weight);
+      const out = {exId:e.exId, name:T(e.exId).name, weight:e.weight, reps:main.map(k=>e.reps[k])};
+      if (other.length) out.extra = other.map(k=>({w:wOf(k), r:e.reps[k]}));
+      if (!main.length && other.length) { out.weight = out.extra[0].w; out.reps = out.extra.filter(x=>x.w===out.weight).map(x=>x.r); out.extra = out.extra.filter(x=>x.w!==out.weight); if (!out.extra.length) delete out.extra; }
       const n = keep.map(k=>(e.notes&&e.notes[k]||'').trim()); if (n.some(Boolean)) out.notes = n.map(x=>x||null);
       const dr = keep.map(k=>{ const x=e.drops&&e.drops[k]; if (!x||x.r==null) return null; return {w:x.w!=null?x.w:(e.weight?Math.round(e.weight*0.65/2.5)*2.5:0), r:x.r}; });
       if (dr.some(Boolean)) out.drops = dr;
@@ -811,12 +823,15 @@ function bind(){
       const box=inp.parentElement; box.classList.toggle('low', v!=null&&v<6); box.classList.toggle('top', v!=null&&v>=10); refreshCard(i); };
   });
   A.querySelectorAll('[data-addset]').forEach(b=>b.onclick=()=>{ d.entries[+b.dataset.addset].reps.push(null); save(); render(); });
+  A.querySelectorAll('[data-swopen]').forEach(b=>b.onclick=(ev)=>{ ev.preventDefault(); const [i,k]=b.dataset.swopen.split(':').map(Number); const en=d.entries[i]; en.setW=en.setW||[]; if (en.setW[k]==null) en.setW[k]=''; else if (en.setW[k]==='') en.setW[k]=null; save(); render(); const f=document.querySelector(`[data-sw="${i}:${k}"]`); if(f) f.focus(); });
+  A.querySelectorAll('[data-sw]').forEach(inp=>inp.onchange=()=>{ const [i,k]=inp.dataset.sw.split(':').map(Number); const en=d.entries[i]; const v=num(inp.value); en.setW[k]= (v==null||v===en.weight) ? null : v; save(); render(); });
+  A.querySelectorAll('[data-swreset]').forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.swreset.split(':').map(Number); d.entries[i].setW[k]=null; save(); render(); });
   A.querySelectorAll('[data-noteopen]').forEach(b=>b.onclick=(ev)=>{ ev.preventDefault(); const [i,k]=b.dataset.noteopen.split(':').map(Number); const en=d.entries[i]; en.notes=en.notes||[]; if (en.notes[k]==null) en.notes[k]=''; else if (!en.notes[k]) en.notes[k]=null; save(); render(); const f=document.querySelector(`[data-note="${i}:${k}"]`); if(f) f.focus(); });
   A.querySelectorAll('[data-note]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.note.split(':').map(Number); const en=d.entries[i]; en.notes=en.notes||[]; en.notes[k]=inp.value; save(); });
   const setDrop=(i,k,key,v)=>{ const en=d.entries[i]; en.drops=en.drops||[]; en.drops[k]=Object.assign({},en.drops[k]||{}, {[key]:v}); save(); };
   A.querySelectorAll('[data-dw]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.dw.split(':').map(Number); setDrop(i,k,'w',num(inp.value)); });
   A.querySelectorAll('[data-dr]').forEach(inp=>inp.oninput=()=>{ const [i,k]=inp.dataset.dr.split(':').map(Number); setDrop(i,k,'r',num(inp.value)); });
-  A.querySelectorAll('[data-rmset]').forEach(b=>b.onclick=()=>{ const en=d.entries[+b.dataset.rmset]; en.reps.pop(); if(en.notes) en.notes.length=Math.min(en.notes.length,en.reps.length); if(en.drops) en.drops.length=Math.min(en.drops.length,en.reps.length); save(); render(); });
+  A.querySelectorAll('[data-rmset]').forEach(b=>b.onclick=()=>{ const en=d.entries[+b.dataset.rmset]; en.reps.pop(); if(en.setW) en.setW.length=Math.min(en.setW.length,en.reps.length); if(en.notes) en.notes.length=Math.min(en.notes.length,en.reps.length); if(en.drops) en.drops.length=Math.min(en.drops.length,en.reps.length); save(); render(); });
   // template editing
   A.querySelectorAll('[data-tname]').forEach(i=>i.onchange=()=>{ const v=i.value.trim(); if(v){ T(i.dataset.tname).name=v; save(); render(); }});
   A.querySelectorAll('[data-tjump]').forEach(i=>i.onchange=()=>{ const v=num(i.value); if(v>0){ T(i.dataset.tjump).jump=v; save(); render(); }});
